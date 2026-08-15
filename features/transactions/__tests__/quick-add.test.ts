@@ -72,4 +72,18 @@ describe("quickAddPayload", () => {
     });
     expect(payload!.amount).toBe(-12500);
   });
+
+  it("accepts a spend with no category", () => {
+    const payload = quickAddPayload({
+      amount: "20",
+      categoryId: null,
+      note: "",
+      day: "today",
+      now: new Date(2026, 7, 15, 14, 30),
+    });
+
+    expect(payload).not.toBeNull();
+    expect(payload?.categoryId).toBeNull();
+    expect(payload?.amount).toBe(-20000);
+  });
 });

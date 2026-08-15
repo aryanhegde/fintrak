@@ -21,7 +21,7 @@ import { useBootstrapCategories } from "@/features/categories/api/use-bootstrap-
 
 type QuickAddInput = {
   amount: string;
-  categoryId: string;
+  categoryId: string | null;
   note: string;
   day: "today" | "yesterday";
   now?: Date;
@@ -74,10 +74,7 @@ export const QuickAddSheet = () => {
     }
   }, [isOpen, categoryQuery.isSuccess, categories.length, bootstrapMutation]);
 
-  const payload =
-    categoryId === null
-      ? null
-      : quickAddPayload({ amount, categoryId, note, day });
+  const payload = quickAddPayload({ amount, categoryId, note, day });
 
   const onSave = () => {
     if (!payload) return;
