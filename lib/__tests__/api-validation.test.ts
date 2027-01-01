@@ -110,6 +110,26 @@ describe("apiValidator", () => {
     });
   });
 
+  it("leaves the original JSON request readable by downstream auth middleware", async () => {
+    const app = new Hono().post(
+      "/",
+      apiValidator("json", z.object({ amount: z.number() })),
+      async (context) => {
+        const downstreamRequest = new Request(context.req.raw);
+        return context.json({ body: await downstreamRequest.json() });
+      }
+    );
+
+    const response = await app.request("/", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ amount: 1000 }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ body: { amount: 1000 } });
+  });
+
   it("returns the shared structured 400 from the transactions route", async () => {
     const response = await transactionsApi.request("/?from=2999-01-01");
 

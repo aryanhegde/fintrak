@@ -87,8 +87,8 @@ export function parseDateRange(
 export const apiValidator = <
   Schema extends z.ZodTypeAny,
   Target extends "json" | "query" | "param"
->(target: Target, schema: Schema) =>
-  zValidator(target, schema, (result, c) => {
+>(target: Target, schema: Schema) => {
+  const validator = zValidator(target, schema, (result, c) => {
     if (!result.success) {
       return c.json(
         {
@@ -102,3 +102,24 @@ export const apiValidator = <
       );
     }
   });
+
+  if (target !== "json") {
+    return validator;
+  }
+
+  return async (context: Parameters<typeof validator>[0], next: Parameters<typeof validator>[1]) => {
+    const rawRequest = context.req.raw;
+    context.req.raw = rawRequest.clone();
+
+    try {
+      return await validator(context, async () => {
+        // Clerk needs the original request body after validation to build its
+        // own Request instance. The validator has consumed only the clone.
+        context.req.raw = rawRequest;
+        return await next();
+      });
+    } finally {
+      context.req.raw = rawRequest;
+    }
+  };
+};
