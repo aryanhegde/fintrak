@@ -26,7 +26,7 @@ export const useBulkCreateTransactions = () => {
       toast.success("Transactions Created");
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["summary"] });
-      // TODO: Also invalidate summary
+      queryClient.invalidateQueries({ queryKey: ["insights"] });
     },
     onError: () => {
       toast.error("Failed to create transactions");

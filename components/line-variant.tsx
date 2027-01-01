@@ -20,44 +20,45 @@ type Props = {
 
 export const LineVariant = ({ data }: Props) => {
   return (
-    <ResponsiveContainer width="100%" height={350}>
-      <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+    <ResponsiveContainer width="100%" height={248}>
+      <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 8 }}>
         <CartesianGrid
           strokeDasharray="4 4"
           vertical={false}
-          stroke="#e2e8f0"
+          stroke="#edf0e9"
         />
         <XAxis
           axisLine={false}
           tickLine={false}
           dataKey="date"
           tickFormatter={(value) => format(value, "dd MMM")}
-          style={{ fontSize: "12px" }}
-          tick={{ fill: "#94a3b8" }}
-          tickMargin={16}
+          style={{ fontSize: "11px" }}
+          tick={{ fill: "#899287" }}
+          tickMargin={10}
+          minTickGap={32}
         />
         <YAxis
           axisLine={false}
           tickLine={false}
           width={40}
-          style={{ fontSize: "12px" }}
-          tick={{ fill: "#94a3b8" }}
+          style={{ fontSize: "11px" }}
+          tick={{ fill: "#899287" }}
           tickFormatter={(value) =>
             Intl.NumberFormat("en-US", { notation: "compact" }).format(value)
           }
         />
-        <Tooltip content={<CustomTooltip />} cursor={{ stroke: "#cbd5e1", strokeDasharray: "4 4" }} />
+        <Tooltip content={<CustomTooltip />} cursor={{ stroke: "#c5cec1", strokeDasharray: "4 4" }} />
         <Line
           dot={false}
           strokeWidth={2.5}
           dataKey="income"
-          stroke="#2563eb"
+          stroke="#2a8065"
         />
         <Line
           dot={false}
           strokeWidth={2.5}
           dataKey="expenses"
-          stroke="#f43f5e"
+          stroke="#c78166"
         />
       </LineChart>
     </ResponsiveContainer>

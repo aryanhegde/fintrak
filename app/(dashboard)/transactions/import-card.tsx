@@ -96,14 +96,14 @@ const ImportCard = ({ data, onCancel, onSubmit }: Props) => {
   };
 
   return (
-    <div className="mx-auto w-full max-w-screen-2xl pb-10 -mt-24">
+    <div className="w-full pb-8">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-y-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-[28px] font-semibold tracking-tight sm:text-3xl text-foreground">
               Import transactions
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-muted-foreground">
               Map your CSV columns — date, payee and amount are required.
             </p>
           </div>
@@ -112,7 +112,7 @@ const ImportCard = ({ data, onCancel, onSubmit }: Props) => {
               size="sm"
               variant="outline"
               onClick={onCancel}
-              className="h-9 w-full rounded-lg border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm:w-auto"
+              className="h-10 w-full rounded-xl border-border bg-white text-slate-700 hover:bg-muted/40 sm:w-auto"
             >
               Cancel
             </Button>
@@ -120,16 +120,16 @@ const ImportCard = ({ data, onCancel, onSubmit }: Props) => {
               size="sm"
               onClick={handleContinue}
               disabled={progress < requiredOptions.length}
-              className="h-9 w-full rounded-lg bg-blue-600 text-white shadow-sm hover:bg-blue-700 sm:w-auto"
+              className="h-10 w-full rounded-xl bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 sm:w-auto"
             >
               Continue
             </Button>
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-sm">
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+          <div className="flex flex-wrap items-center gap-3 border-b border-border/70 px-5 py-4">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Match columns
             </span>
             {["date", "payee", "amount"].map((option) => {
@@ -142,7 +142,7 @@ const ImportCard = ({ data, onCancel, onSubmit }: Props) => {
                     "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium capitalize",
                     isMapped
                       ? "bg-emerald-100 text-emerald-700"
-                      : "bg-slate-100 text-slate-500"
+                      : "bg-slate-100 text-muted-foreground"
                   )}
                 >
                   {isMapped ? (

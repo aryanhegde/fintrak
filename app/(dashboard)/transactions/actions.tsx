@@ -41,7 +41,7 @@ export const Actions = ({ id }: Props) => {
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            className="size-8 rounded-lg p-0 text-slate-400 opacity-0 transition-opacity hover:bg-slate-100 hover:text-slate-700 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 max-lg:opacity-100"
+            className="size-8 rounded-lg p-0 text-muted-foreground opacity-0 transition-opacity hover:bg-slate-100 hover:text-slate-700 focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 max-lg:opacity-100"
             aria-label="Open transaction menu"
           >
             <MoreHorizontal className="size-4" />

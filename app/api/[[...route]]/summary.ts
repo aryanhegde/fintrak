@@ -61,14 +61,15 @@ const app = new Hono().get(
       startDate: Date,
       endDate: Date
     ) {
+      const categoryName = sql<string>`COALESCE(${categories.name}, 'Uncategorized')`;
       return await db
         .select({
-          name: categories.name,
+          name: categoryName,
           value: sql`SUM(ABS(${transactions.amount}))`.mapWith(Number),
         })
         .from(transactions)
         .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-        .innerJoin(categories, eq(transactions.categoryId, categories.id))
+        .leftJoin(categories, eq(transactions.categoryId, categories.id))
         .where(
           and(
             accountId ? eq(transactions.accountId, accountId) : undefined,
@@ -78,7 +79,7 @@ const app = new Hono().get(
             lte(transactions.date, endDate)
           )
         )
-        .groupBy(categories.name)
+        .groupBy(categoryName)
         .orderBy(desc(sql`SUM(ABS(${transactions.amount}))`));
     }
 
@@ -111,14 +112,11 @@ const app = new Hono().get(
 
     const databaseStartedAt = performance.now();
     const {
-      currentTotals,
       previousTotals,
       currentCategories,
       previousCategories,
       activeDays,
     } = await runSummaryReads({
-      currentTotals: () =>
-        fetchFinancialData(userId, startDate, endDate),
       previousTotals: () =>
         fetchFinancialData(userId, previous.start, previous.end),
       currentCategories: () =>
@@ -132,13 +130,17 @@ const app = new Hono().get(
       `summary-db;dur=${(performance.now() - databaseStartedAt).toFixed(1)}`
     );
 
-    const currentResult = currentTotals[0];
     const previousResult = previousTotals[0];
-    const currentPeriod = {
-      income: currentResult?.income ?? 0,
-      expenses: currentResult?.expenses ?? 0,
-      remaining: currentResult?.remaining ?? 0,
-    };
+    // The chart already reads every current-period income and expense aggregate.
+    // Reuse those rows instead of scanning the same transactions for totals.
+    const currentPeriod = activeDays.reduce(
+      (totals, day) => ({
+        income: totals.income + day.income,
+        expenses: totals.expenses - day.expenses,
+        remaining: totals.remaining + day.income - day.expenses,
+      }),
+      { income: 0, expenses: 0, remaining: 0 }
+    );
     const lastPeriod = {
       income: previousResult?.income ?? 0,
       expenses: previousResult?.expenses ?? 0,

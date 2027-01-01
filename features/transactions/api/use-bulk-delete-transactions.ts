@@ -26,6 +26,7 @@ export const useBulkDeleteTransactions = () => {
       toast.success("Transactions Deleted");
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["summary"] });
+      queryClient.invalidateQueries({ queryKey: ["insights"] });
     },
     onError: () => {
       toast.error("Failed to delete transactions");

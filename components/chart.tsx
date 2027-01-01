@@ -1,15 +1,10 @@
-import {
-  AreaChart,
-  BarChart3,
-  FileSearch,
-  LineChart,
-  Loader2,
-} from "lucide-react";
+import { AreaChart, ArrowDownLeft, ArrowUpRight, BarChart3, LineChart } from "lucide-react";
+import { useState } from "react";
+
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { AreaVariant } from "./area-variant";
 import { BarVariant } from "./bar-variant";
 import { LineVariant } from "./line-variant";
-import { useState } from "react";
 import {
   Select,
   SelectContent,
@@ -17,7 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { Skeleton } from "./ui/skeleton";
+
+export { CashflowChartLoading as ChartLoading } from "./data-charts-loading";
 
 type Props = {
   data?: {
@@ -30,71 +26,53 @@ type Props = {
 export const Chart = ({ data = [] }: Props) => {
   const [chartType, setChartType] = useState("area");
 
-  const onTypeChange = (type: string) => {
-    setChartType(type);
-  };
-
   return (
-    <Card className="rounded-2xl border border-slate-200/60 bg-white shadow-sm">
-      <CardHeader className="flex space-y-2 lg:space-y-0 lg:flex-row lg:items-center justify-between">
-        <CardTitle className="text-lg font-semibold line-clamp-1">Cashflow</CardTitle>
-        <Select defaultValue={chartType} onValueChange={onTypeChange}>
-          <SelectTrigger className="lg:w-auto h-9 rounded-md px-3">
-            <SelectValue placeholder="Chart Type" />
+    <Card className="h-full min-w-0 rounded-2xl border-border bg-white shadow-sm shadow-black/[0.02]">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 p-5 sm:p-6">
+        <div className="space-y-1.5">
+          <CardTitle className="text-base font-semibold tracking-tight">Cashflow</CardTitle>
+          <p className="text-xs text-muted-foreground">Money in and money out, over time.</p>
+        </div>
+        <Select value={chartType} onValueChange={setChartType}>
+          <SelectTrigger aria-label="Cashflow chart type" className="h-8 w-auto min-w-[100px] gap-2 rounded-lg border-border bg-[#f7f8f5] px-2.5 text-xs">
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="area">
-              <div className="flex items-center">
-                <AreaChart className="size-4 mr-2 shrink-0" />
-                <p className="line-clamp-1">Area Chart</p>
-              </div>
+              <span className="flex items-center gap-2"><AreaChart aria-hidden="true" className="size-3.5" />Area</span>
             </SelectItem>
             <SelectItem value="line">
-              <div className="flex items-center">
-                <LineChart className="size-4 mr-2 shrink-0" />
-                <p className="line-clamp-1">Line Chart</p>
-              </div>
+              <span className="flex items-center gap-2"><LineChart aria-hidden="true" className="size-3.5" />Line</span>
             </SelectItem>
             <SelectItem value="bar">
-              <div className="flex items-center">
-                <BarChart3 className="size-4 mr-2 shrink-0" />
-                <p className="line-clamp-1">Bar Chart</p>
-              </div>
+              <span className="flex items-center gap-2"><BarChart3 aria-hidden="true" className="size-3.5" />Bar</span>
             </SelectItem>
           </SelectContent>
         </Select>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-4 pb-5 sm:px-6 sm:pb-6">
         {data.length === 0 ? (
-          <div className="flex flex-col gap-y-4 items-center justify-center h-[350px] w-full">
-            <FileSearch className="size-6 text-muted-foreground" />
-            <p className="text-muted-foreground text-sm">
-              No data for this period
-            </p>
+          <div className="flex h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-[#f7f8f5]/80 px-5 text-center">
+            <div aria-hidden="true" className="relative mb-5 flex size-14 items-center justify-center rounded-2xl border border-white bg-white shadow-sm shadow-black/[0.03]">
+              <ArrowUpRight className="size-6 -translate-x-1 -translate-y-1 text-[#17634b]" strokeWidth={1.5} />
+              <span className="absolute -bottom-1.5 -right-1.5 flex size-7 items-center justify-center rounded-lg border border-white bg-[#efe7e0]">
+                <ArrowDownLeft className="size-4 text-[#a76d54]" strokeWidth={1.5} />
+              </span>
+            </div>
+            <p className="text-sm font-medium text-foreground">A clearer picture starts here</p>
+            <p className="mt-2 max-w-[245px] text-xs leading-5 text-muted-foreground">Add a transaction or select another period to see your cashflow.</p>
           </div>
         ) : (
-          <>
+          <div className="h-[280px] min-w-0">
+            <div className="mb-4 flex items-center gap-5 text-[11px] text-muted-foreground" aria-label="Chart legend">
+              <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[#2a8065]" />Income</span>
+              <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[#c78166]" />Expenses</span>
+            </div>
             {chartType === "area" && <AreaVariant data={data} />}
             {chartType === "line" && <LineVariant data={data} />}
             {chartType === "bar" && <BarVariant data={data} />}
-          </>
+          </div>
         )}
-      </CardContent>
-    </Card>
-  );
-};
-
-export const ChartLoading = () => {
-  return (
-    <Card className="rounded-2xl border border-slate-200/60 bg-white shadow-sm">
-      <CardHeader className="flex space-y-2 lg:space-y-0 lg:flex-row lg:items-center justify-between">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-8 lg:w-[120px] w-full" />
-      </CardHeader>
-      <CardContent>
-        <div className="h-[350px] w-full flex items-center justify-center">
-          <Loader2 className="h-6 w-6 text-slate-300 animate-spin" />
-        </div>
       </CardContent>
     </Card>
   );

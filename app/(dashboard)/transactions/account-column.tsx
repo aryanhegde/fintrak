@@ -18,7 +18,7 @@ export const AccountColumn = ({ account, accountId }: Props) => {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-x-1.5 text-sm text-slate-500 transition-colors hover:text-blue-600"
+      className="inline-flex items-center gap-x-1.5 text-sm text-muted-foreground transition-colors hover:text-emerald-600"
     >
       <Landmark className="size-3.5 shrink-0" />
       <span className="truncate">{account}</span>

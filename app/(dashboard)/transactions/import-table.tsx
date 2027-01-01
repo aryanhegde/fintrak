@@ -23,9 +23,9 @@ const ImportTable = ({
   selectedColumns,
 }: Props) => {
   return (
-    <div className="rounded-xl border border-slate-200 overflow-hidden">
+    <div className="rounded-xl border border-border overflow-hidden">
       <Table>
-        <TableHeader className="bg-slate-50/50">
+        <TableHeader className="bg-muted/40">
           <TableRow>
             {headers.map((_item, index) => (
               <TableHead key={index} className="h-12 px-2">
@@ -42,7 +42,7 @@ const ImportTable = ({
           {body.map((row: string[], index) => (
             <TableRow
               key={index}
-              className="border-b border-slate-100 last:border-0 hover:bg-slate-50/60"
+              className="border-b border-border/70 last:border-0 hover:bg-muted/50"
             >
               {row.map((cell, index) => (
                 <TableCell

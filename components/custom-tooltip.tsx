@@ -1,36 +1,30 @@
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
 
-export const CustomTooltip = ({ active, payload }: any) => {
-  if (!active || !payload?.length) return null;
+type Props = {
+  active?: boolean;
+  payload?: {
+    dataKey?: string | number;
+    value?: number | string | (number | string)[];
+    payload?: { date: string; income: number; expenses: number };
+  }[];
+};
 
-  const date = payload[0].payload.date;
-  const income = payload[0].value;
-  const expenses = payload[1]?.value ?? 0;
+export const CustomTooltip = ({ active, payload }: Props) => {
+  const day = payload?.[0]?.payload;
+  if (!active || !day) return null;
 
   return (
-    <div className="rounded-xl bg-white shadow-lg border border-slate-100 overflow-hidden min-w-[180px]">
-      <div className="text-xs font-medium p-2 px-3 text-muted-foreground">
-        {format(date, "dd MMM, yyyy")}
-      </div>
-      <div className="p-2 px-3 pt-0 space-y-1.5">
-        <div className="flex items-center justify-between gap-x-4">
-          <div className="flex items-center gap-x-2">
-            <div className="size-2 bg-blue-600 rounded-full" />
-            <p className="text-sm text-muted-foreground">Income</p>
-          </div>
-          <p className="text-sm font-semibold tabular-nums">
-            {formatCurrency(income)}
-          </p>
+    <div className="min-w-[180px] overflow-hidden rounded-xl border border-border bg-white p-3 shadow-lg shadow-black/[0.06]">
+      <p className="mb-3 text-[11px] font-medium text-muted-foreground">{format(day.date, "dd MMM, yyyy")}</p>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-5 text-xs">
+          <span className="flex items-center gap-2 text-muted-foreground"><span className="size-1.5 rounded-full bg-[#2a8065]" />Income</span>
+          <span className="font-medium tabular-nums">{formatCurrency(day.income)}</span>
         </div>
-        <div className="flex items-center justify-between gap-x-4">
-          <div className="flex items-center gap-x-2">
-            <div className="size-2 bg-rose-500 rounded-full" />
-            <p className="text-sm text-muted-foreground">Expenses</p>
-          </div>
-          <p className="text-sm font-semibold tabular-nums">
-            {formatCurrency(expenses * -1)}
-          </p>
+        <div className="flex items-center justify-between gap-5 text-xs">
+          <span className="flex items-center gap-2 text-muted-foreground"><span className="size-1.5 rounded-full bg-[#c78166]" />Expenses</span>
+          <span className="font-medium tabular-nums">{formatCurrency(-Math.abs(day.expenses))}</span>
         </div>
       </div>
     </div>

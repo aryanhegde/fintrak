@@ -1,26 +1,23 @@
 import { formatCurrency } from "@/lib/utils";
 
-export const CategoryTooltip = ({ active, payload }: any) => {
-  if (!active || !payload?.length) return null;
+type Props = {
+  active?: boolean;
+  payload?: {
+    value?: number | string | (number | string)[];
+    payload?: { name?: string; value?: number; fill?: string };
+  }[];
+};
 
-  const name = payload[0].payload.name;
-  const value = payload[0].value;
+export const CategoryTooltip = ({ active, payload }: Props) => {
+  const category = payload?.[0]?.payload;
+  if (!active || !category || category.value === undefined) return null;
 
   return (
-    <div className="rounded-xl bg-white shadow-lg border border-slate-100 overflow-hidden min-w-[160px]">
-      <div className="text-xs font-medium p-2 px-3 text-muted-foreground">
-        {name}
-      </div>
-      <div className="p-2 px-3 pt-0 space-y-1.5">
-        <div className="flex items-center justify-between gap-x-4">
-          <div className="flex items-center gap-x-2">
-            <div className="size-2 bg-rose-500 rounded-full" />
-            <p className="text-sm text-muted-foreground">Expenses</p>
-          </div>
-          <p className="text-sm font-semibold tabular-nums">
-            {formatCurrency(value * -1)}
-          </p>
-        </div>
+    <div className="min-w-[160px] max-w-[240px] overflow-hidden rounded-xl border border-border bg-white p-3 shadow-lg shadow-black/[0.06]">
+      <p className="mb-3 break-words text-[11px] font-medium text-muted-foreground">{category.name}</p>
+      <div className="flex items-center justify-between gap-5 text-xs">
+        <span className="flex items-center gap-2 text-muted-foreground"><span className="size-1.5 rounded-full" style={{ backgroundColor: category.fill || "#17634b" }} />Spent</span>
+        <span className="font-medium tabular-nums">{formatCurrency(Math.abs(category.value))}</span>
       </div>
     </div>
   );

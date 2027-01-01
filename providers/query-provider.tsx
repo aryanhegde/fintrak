@@ -1,7 +1,6 @@
-// In Next.js, this file would be called: app/providers.jsx
 "use client";
 
-// Since QueryClientProvider relies on useContext under the hood, we have to put 'use client' on top
+import { useAuth } from "@clerk/nextjs";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 function makeQueryClient() {
@@ -16,20 +15,21 @@ function makeQueryClient() {
   });
 }
 
-let browserQueryClient: QueryClient | undefined = undefined;
+let browserQueryClient: { scope: string; client: QueryClient } | undefined;
 
-function getQueryClient() {
+function getQueryClient(scope: string) {
   if (typeof window === "undefined") {
     // Server: always make a new query client
     return makeQueryClient();
-  } else {
-    // Browser: make a new query client if we don't already have one
-    // This is very important so we don't re-make a new client if React
-    // suspends during the initial render. This may not be needed if we
-    // have a suspense boundary BELOW the creation of the query client
-    if (!browserQueryClient) browserQueryClient = makeQueryClient();
-    return browserQueryClient;
   }
+
+  if (!browserQueryClient || browserQueryClient.scope !== scope) {
+    // Clearing also aborts in-flight reads from the previous session.
+    browserQueryClient?.client.clear();
+    browserQueryClient = { scope, client: makeQueryClient() };
+  }
+
+  return browserQueryClient.client;
 }
 
 type Props = {
@@ -37,13 +37,17 @@ type Props = {
 };
 
 export default function QueryProviders({ children }: Props) {
-  // NOTE: Avoid useState when initializing the query client if you don't
-  //       have a suspense boundary between this and the code that may
-  //       suspend because React will throw away the client on the initial
-  //       render if it suspends and there is no boundary
-  const queryClient = getQueryClient();
+  const { isLoaded, userId, sessionId } = useAuth();
+  const scope = isLoaded
+    ? JSON.stringify([userId ?? null, sessionId ?? null])
+    : "loading";
+  // Keep the client stable through renders and suspense within this session.
+  const queryClient = getQueryClient(scope);
 
   return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    // Remount query observers so they cannot retain the previous session's client.
+    <QueryClientProvider key={scope} client={queryClient}>
+      {children}
+    </QueryClientProvider>
   );
 }

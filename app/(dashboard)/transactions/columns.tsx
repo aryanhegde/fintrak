@@ -43,17 +43,17 @@ const SortableHeader = ({
       aria-label={`Sort by ${label.toLowerCase()}`}
       onClick={() => column.toggleSorting(sorted === "asc")}
       className={cn(
-        "group/head flex w-full items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 transition-colors hover:text-slate-600",
+        "group/head flex w-full items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
         align === "right" && "justify-end"
       )}
     >
       {label}
       {sorted === "asc" ? (
-        <ChevronUp className="size-3.5 text-slate-600" />
+        <ChevronUp className="size-3.5 text-primary" />
       ) : sorted === "desc" ? (
-        <ChevronDown className="size-3.5 text-slate-600" />
+        <ChevronDown className="size-3.5 text-primary" />
       ) : (
-        <ChevronsUpDown className="size-3.5 text-slate-300 opacity-0 transition-opacity group-hover/head:opacity-100" />
+        <ChevronsUpDown className="size-3.5 text-muted-foreground/50 opacity-0 transition-opacity group-hover/head:opacity-100" />
       )}
     </button>
   );
@@ -70,15 +70,15 @@ export const columns: ColumnDef<ResponseType>[] = [
         }
         onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
         aria-label="Select all"
-        className="rounded-[4px] border-slate-300 data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600"
+        className="rounded-[4px] border-slate-300 data-[state=checked]:border-emerald-600 data-[state=checked]:bg-emerald-600"
       />
     ),
     cell: ({ row }) => (
       <Checkbox
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-        className="rounded-[4px] border-slate-300 data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600"
+        aria-label={`Select ${payeeDisplay(row.original.payee, row.original.category)}`}
+        className="rounded-[4px] border-slate-300 data-[state=checked]:border-emerald-600 data-[state=checked]:bg-emerald-600"
       />
     ),
     enableSorting: false,
@@ -99,15 +99,23 @@ export const columns: ColumnDef<ResponseType>[] = [
           <span
             aria-hidden="true"
             className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+              "hidden size-9 shrink-0 items-center justify-center rounded-xl text-xs font-semibold sm:flex",
               monogramStyle(payee)
             )}
           >
             {monogramInitials(payee)}
           </span>
-          <span className="truncate text-sm font-medium text-slate-900">
-            {payee}
-          </span>
+          <div className="min-w-0 max-w-[80px] min-[375px]:max-w-[120px] sm:max-w-[180px] xl:max-w-[260px]">
+            <span className="block truncate text-sm font-medium text-foreground" title={payee}>
+              {payee}
+            </span>
+            <span className="mt-1 block text-[11px] text-muted-foreground sm:hidden">
+              {format(new Date(row.original.date), "dd MMM yyyy")}
+            </span>
+            <span className="mt-1 hidden truncate text-[11px] text-muted-foreground sm:block md:hidden">
+              {row.original.category || "Uncategorized"}
+            </span>
+          </div>
         </div>
       );
     },
@@ -134,7 +142,7 @@ export const columns: ColumnDef<ResponseType>[] = [
       const date = row.getValue("date") as string | Date;
 
       return (
-        <span className="whitespace-nowrap text-sm tabular-nums text-slate-500">
+        <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
           {format(new Date(date), "dd MMM yyyy")}
         </span>
       );
@@ -170,8 +178,8 @@ export const columns: ColumnDef<ResponseType>[] = [
       return (
         <span
           className={cn(
-            "whitespace-nowrap text-sm font-semibold tabular-nums",
-            isIncome ? "text-emerald-600" : "text-slate-900"
+            "whitespace-nowrap text-xs min-[375px]:text-sm font-semibold tabular-nums",
+            isIncome ? "text-emerald-600" : "text-foreground"
           )}
         >
           {isIncome ? "+" : ""}

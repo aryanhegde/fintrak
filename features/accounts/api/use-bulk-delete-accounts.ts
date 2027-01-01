@@ -25,7 +25,9 @@ export const useBulkDeleteAccounts = () => {
     onSuccess: () => {
       toast.success("Account Deleted");
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
-      // TODO: Also invalidate summary
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["summary"] });
+      queryClient.invalidateQueries({ queryKey: ["insights"] });
     },
     onError: () => {
       toast.error("Failed to delete accounts");

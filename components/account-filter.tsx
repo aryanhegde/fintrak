@@ -3,6 +3,7 @@
 import { getUserAccounts } from "@/features/accounts/api/use-get-acounts";
 
 import qs from "query-string";
+import { Wallet } from "lucide-react";
 
 import {
   Select,
@@ -43,7 +44,7 @@ export const AccountFilter = () => {
       { skipNull: true, skipEmptyString: true }
     );
 
-    router.push(url);
+    router.push(url, { scroll: false });
   };
 
   return (
@@ -52,12 +53,13 @@ export const AccountFilter = () => {
       onValueChange={onChange}
       disabled={isLoadingAccounts}
     >
-      <SelectTrigger className="lg:w-auto w-full h-9 rounded-md px-3 font-normal bg-white/10 hover:bg-white/20 hover:text-white border-none focus:ring-offset-0 focus:ring-transparent outline-none text-white focus:bg-white/30 transition">
+      <SelectTrigger aria-label="Filter by account" className="h-10 min-w-0 w-full max-w-full gap-3 rounded-xl border-border bg-white px-3.5 text-xs font-medium shadow-sm shadow-black/[0.02] sm:w-auto sm:min-w-[154px] sm:max-w-[260px] [&>span]:min-w-0 [&>span]:flex-1 [&>span]:truncate [&>span]:text-left">
+        <Wallet className="size-3.5 text-muted-foreground" aria-hidden="true" />
         <SelectValue placeholder="Select account" />
       </SelectTrigger>
 
       <SelectContent>
-        <SelectItem value="all">All Accounts</SelectItem>
+        <SelectItem value="all">All accounts</SelectItem>
         {accounts?.map((account) => (
           <SelectItem key={account.id} value={account.id}>
             {account.name}

@@ -1,11 +1,9 @@
 export type SummaryReads<
-  CurrentTotals,
   PreviousTotals,
   CurrentCategories,
   PreviousCategories,
   ActiveDays,
 > = {
-  currentTotals: () => Promise<CurrentTotals>;
   previousTotals: () => Promise<PreviousTotals>;
   currentCategories: () => Promise<CurrentCategories>;
   previousCategories: () => Promise<PreviousCategories>;
@@ -13,14 +11,12 @@ export type SummaryReads<
 };
 
 export async function runSummaryReads<
-  CurrentTotals,
   PreviousTotals,
   CurrentCategories,
   PreviousCategories,
   ActiveDays,
 >(
   reads: SummaryReads<
-    CurrentTotals,
     PreviousTotals,
     CurrentCategories,
     PreviousCategories,
@@ -28,13 +24,11 @@ export async function runSummaryReads<
   >
 ) {
   const [
-    currentTotals,
     previousTotals,
     currentCategories,
     previousCategories,
     activeDays,
   ] = await Promise.all([
-    reads.currentTotals(),
     reads.previousTotals(),
     reads.currentCategories(),
     reads.previousCategories(),
@@ -42,7 +36,6 @@ export async function runSummaryReads<
   ]);
 
   return {
-    currentTotals,
     previousTotals,
     currentCategories,
     previousCategories,

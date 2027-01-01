@@ -1,13 +1,7 @@
-import {
-  Legend,
-  RadialBar,
-  RadialBarChart,
-  ResponsiveContainer,
-} from "recharts";
+import { RadialBar, RadialBarChart, ResponsiveContainer, Tooltip } from "recharts";
 
-import { formatCurrency } from "@/lib/utils";
-
-const COLORS = ["#2563eb", "#60a5fa", "#93c5fd", "#cbd5e1", "#e2e8f0"];
+import { CategoryTooltip } from "./category-tooltip";
+import { CATEGORY_COLORS, CategoryLegend } from "./pie-variant";
 
 type Props = {
   data: {
@@ -16,63 +10,21 @@ type Props = {
   }[];
 };
 
-export const RadialVariant = ({ data }: Props) => {
-  return (
-    <ResponsiveContainer width="100%" height={350}>
+export const RadialVariant = ({ data }: Props) => (
+  <div className="flex h-[280px] min-w-0 flex-col justify-between">
+    <ResponsiveContainer width="100%" height={200}>
       <RadialBarChart
         cx="50%"
         cy="50%"
-        barSize={10}
-        innerRadius="90%"
-        outerRadius="40%"
-        data={data.map((item, index) => ({
-          ...item,
-          fill: COLORS[index % COLORS.length],
-        }))}
+        barSize={9}
+        innerRadius="30%"
+        outerRadius="95%"
+        data={data.map((item, index) => ({ ...item, fill: CATEGORY_COLORS[index % CATEGORY_COLORS.length] }))}
       >
-        <RadialBar
-          label={{
-            position: "insideStart",
-            fill: "none",
-            fontSize: "12px",
-          }}
-          background
-          dataKey="value"
-        />
-
-        <Legend
-          layout="horizontal"
-          verticalAlign="bottom"
-          align="right"
-          iconType="circle"
-          content={({ payload }: any) => {
-            return (
-              <ul className="flex flex-col space-y-2">
-                {payload.map((entry: any, index: number) => (
-                  <li
-                    key={`item-${index}`}
-                    className="flex items-center space-x-2"
-                  >
-                    <span
-                      className="size-2 rounded-full"
-                      style={{ backgroundColor: entry.color }}
-                    />
-
-                    <div className="space-x-1">
-                      <span className="text-sm text-muted-foreground">
-                        {entry.value}
-                      </span>
-                      <span className="text-sm">
-                        {formatCurrency(entry.payload.value)}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            );
-          }}
-        />
+        <RadialBar background={{ fill: "#f0f3ec" }} dataKey="value" cornerRadius={5} />
+        <Tooltip content={<CategoryTooltip />} />
       </RadialBarChart>
     </ResponsiveContainer>
-  );
-};
+    <CategoryLegend data={data} />
+  </div>
+);

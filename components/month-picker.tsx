@@ -17,6 +17,7 @@ import {
   shouldCanonicalizeMonthRange,
 } from "@/lib/query-range";
 import { Button } from "@/components/ui/button";
+import { DateFilter } from "./date-filter";
 
 export const MonthPicker = () => {
   const router = useRouter();
@@ -45,9 +46,9 @@ export const MonthPicker = () => {
       { skipEmptyString: true, skipNull: true }
     );
     if (replace) {
-      router.replace(url);
+      router.replace(url, { scroll: false });
     } else {
-      router.push(url);
+      router.push(url, { scroll: false });
     }
   };
 
@@ -61,21 +62,24 @@ export const MonthPicker = () => {
   const atCurrentMonth = month >= thisMonth;
 
   return (
-    <div className="flex items-center gap-x-2">
+    <div className="flex w-full items-center gap-1 rounded-xl border border-border bg-white p-1 shadow-sm shadow-black/[0.02] sm:w-auto">
       <Button
-        variant="outline"
+        variant="ghost"
         size="icon"
+        className="size-8 shrink-0 rounded-lg text-muted-foreground"
         aria-label="Previous month"
         onClick={() => pushMonth(prevMonth(month))}
       >
         <ChevronLeft className="size-4" />
       </Button>
-      <span className="min-w-36 text-center text-sm font-semibold text-slate-900">
-        {monthLabel(month)}
-      </span>
+      <DateFilter
+        label={effectiveRange.from === monthRange(month).from && effectiveRange.to === monthRange(month).to ? monthLabel(month) : undefined}
+        className="h-8 flex-1 rounded-lg border-0 px-2 shadow-none sm:min-w-[152px]"
+      />
       <Button
-        variant="outline"
+        variant="ghost"
         size="icon"
+        className="size-8 shrink-0 rounded-lg text-muted-foreground"
         aria-label="Next month"
         disabled={atCurrentMonth}
         onClick={() => pushMonth(nextMonth(month))}

@@ -1,58 +1,9 @@
-import {
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 
+import { formatCurrency } from "@/lib/utils";
 import { CategoryTooltip } from "./category-tooltip";
 
-const COLORS = ["#2563eb", "#60a5fa", "#93c5fd", "#cbd5e1", "#e2e8f0"];
-
-const RADIAN = Math.PI / 180;
-
-const renderPillLabel = ({
-  cx,
-  cy,
-  midAngle,
-  innerRadius,
-  outerRadius,
-  percent,
-}: any) => {
-  if (percent < 0.05) return null;
-  const radius = (innerRadius + outerRadius) / 2;
-  const x = cx + radius * Math.cos(-midAngle * RADIAN);
-  const y = cy + radius * Math.sin(-midAngle * RADIAN);
-  const label = `${Math.round(percent * 100)}%`;
-  const width = label.length * 7 + 14;
-
-  return (
-    <g style={{ pointerEvents: "none" }}>
-      <rect
-        x={x - width / 2}
-        y={y - 11}
-        width={width}
-        height={22}
-        rx={11}
-        fill="#ffffff"
-        stroke="#e2e8f0"
-      />
-      <text
-        x={x}
-        y={y + 1}
-        textAnchor="middle"
-        dominantBaseline="middle"
-        fontSize={11}
-        fontWeight={600}
-        fill="#0f172a"
-      >
-        {label}
-      </text>
-    </g>
-  );
-};
+export const CATEGORY_COLORS = ["#17634b", "#7f9f82", "#c5af78", "#87969c", "#c78166"];
 
 type Props = {
   data: {
@@ -61,54 +12,41 @@ type Props = {
   }[];
 };
 
+export const CategoryLegend = ({ data }: Props) => (
+  <ul className="grid max-h-[76px] grid-cols-2 gap-x-4 gap-y-2 overflow-y-auto px-1 py-1 text-[11px]" aria-label="Category legend">
+    {data.map((entry, index) => (
+      <li key={`${entry.name}-${index}`} className="flex min-w-0 items-center gap-1.5">
+        <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: CATEGORY_COLORS[index % CATEGORY_COLORS.length] }} />
+        <span className="truncate text-muted-foreground" title={`${entry.name}: ${formatCurrency(entry.value)}`}>{entry.name}</span>
+      </li>
+    ))}
+  </ul>
+);
+
 export const PieVariant = ({ data }: Props) => {
+  const total = data.reduce((sum, entry) => sum + entry.value, 0);
+
   return (
-    <ResponsiveContainer width="100%" height={350}>
-      <PieChart>
-        <Legend
-          layout="horizontal"
-          verticalAlign="bottom"
-          align="center"
-          iconType="circle"
-          content={({ payload }: any) => {
-            return (
-              <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2 pt-4">
-                {payload.map((entry: any, index: number) => (
-                  <li
-                    key={`item-${index}`}
-                    className="flex items-center gap-x-2"
-                  >
-                    <span
-                      className="size-2.5 rounded-full"
-                      style={{ backgroundColor: entry.color }}
-                    />
-                    <span className="text-sm text-muted-foreground">
-                      {entry.value}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            );
-          }}
-        />
-        <Tooltip content={<CategoryTooltip />} />
-        <Pie
-          data={data}
-          cx="50%"
-          cy="50%"
-          outerRadius={100}
-          innerRadius={65}
-          paddingAngle={4}
-          cornerRadius={6}
-          dataKey="value"
-          labelLine={false}
-          label={renderPillLabel}
-        >
-          {data.map((_entry, index) => (
-            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-          ))}
-        </Pie>
-      </PieChart>
-    </ResponsiveContainer>
+    <div className="flex h-[280px] min-w-0 flex-col justify-between">
+      <div className="relative h-[200px] min-w-0">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1">
+          <span className="text-[10px] text-muted-foreground">Total spent</span>
+          <span className="max-w-[116px] truncate text-sm font-semibold tracking-tight" title={formatCurrency(total)}>
+            {Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", notation: "compact", maximumFractionDigits: 1 }).format(total)}
+          </span>
+        </div>
+        <ResponsiveContainer width="100%" height={200}>
+          <PieChart>
+            <Tooltip content={<CategoryTooltip />} />
+            <Pie data={data} cx="50%" cy="50%" outerRadius={90} innerRadius={66} paddingAngle={3} cornerRadius={3} dataKey="value" stroke="none">
+              {data.map((entry, index) => (
+                <Cell key={`${entry.name}-${index}`} fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]} />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <CategoryLegend data={data} />
+    </div>
   );
 };

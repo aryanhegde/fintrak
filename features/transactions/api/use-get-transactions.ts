@@ -13,18 +13,17 @@ export const getUserTransactions = () => {
     { from: params.get("from"), to: params.get("to") },
     now
   );
-  const accountId = params.get("accountId") || "";
+  const accountId = params.get("accountId") || undefined;
 
   const query = useQuery({
     queryKey: ["transactions", { from, to, accountId }],
-    queryFn: async () => {
-      const response = await client.api.transactions.$get({
-        query: {
-          from,
-          to,
-          accountId,
+    queryFn: async ({ signal }) => {
+      const response = await client.api.transactions.$get(
+        {
+          query: { from, to, accountId },
         },
-      });
+        { init: { signal } }
+      );
 
       if (!response.ok) {
         throw new Error("Failed to fetch transactions");

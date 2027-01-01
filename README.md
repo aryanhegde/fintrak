@@ -15,6 +15,11 @@ Drizzle ORM on Neon serverless Postgres, Tailwind 3 + shadcn/ui.
    - `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL=/`, `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/`
 3. `npm run dev` → http://localhost:3000
 
+Development uses `.next-dev`; production builds use `.next`, so building a
+preview does not overwrite a running development server's files. Run production
+previews on a different port, for example `npm run build` followed by
+`npm run start -- --port 3002`. Restart the preview after rebuilding it.
+
 ## Database
 
 Schema lives in `db/schema.ts`. `npm run db:generate` creates migrations in

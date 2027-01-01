@@ -29,10 +29,10 @@ export const TableHeadSelect = ({
     >
       <SelectTrigger
         className={cn(
-          "h-8 w-full min-w-32 rounded-lg border px-2.5 text-xs font-medium capitalize outline-none focus:ring-2 focus:ring-blue-500/30 focus:ring-offset-0",
+          "h-8 w-full min-w-32 rounded-lg border px-2.5 text-xs font-medium capitalize outline-none focus:ring-2 focus:ring-emerald-500/30 focus:ring-offset-0",
           currentSelection
-            ? "border-blue-200 bg-blue-50 text-blue-700"
-            : "border-slate-200 bg-white text-slate-500"
+            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+            : "border-border bg-white text-muted-foreground"
         )}
       >
         <SelectValue placeholder="skip" />

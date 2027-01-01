@@ -90,10 +90,10 @@ export const QuickAddSheet = () => {
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent side="bottom" className="rounded-t-2xl">
+      <SheetContent side="bottom" className="mx-auto max-h-[90dvh] max-w-xl rounded-t-3xl border-border bg-white px-5 pb-6 pt-7 sm:bottom-5 sm:rounded-3xl sm:p-7">
         <SheetHeader className="text-left">
-          <SheetTitle>Quick add</SheetTitle>
-          <SheetDescription>Log a spend in seconds.</SheetDescription>
+          <SheetTitle className="text-xl font-semibold tracking-tight">Add an expense</SheetTitle>
+          <SheetDescription>Add an amount and an optional category or note.</SheetDescription>
         </SheetHeader>
         <div className="space-y-4 pt-4 pb-2">
           <div className="flex flex-wrap gap-2">
@@ -109,8 +109,8 @@ export const QuickAddSheet = () => {
                   className={cn(
                     "rounded-full border px-4 py-2 text-sm font-medium transition",
                     categoryId === category.id
-                      ? "border-blue-600 bg-blue-600 text-white"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-white text-foreground hover:bg-muted"
                   )}
                 >
                   {category.name}
@@ -122,9 +122,9 @@ export const QuickAddSheet = () => {
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
-            placeholder="0"
+            placeholder="₹0"
             aria-label="Amount in rupees"
-            className="h-16 text-center text-4xl font-semibold tabular-nums"
+            className="h-20 rounded-2xl border-border bg-muted/40 text-center text-4xl font-semibold tracking-tight tabular-nums"
             autoFocus
           />
           <div className="flex gap-2">
@@ -137,8 +137,8 @@ export const QuickAddSheet = () => {
                 className={cn(
                   "rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider transition",
                   day === option
-                    ? "border-blue-600 bg-blue-600 text-white"
-                    : "border-slate-200 text-slate-400"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-white text-muted-foreground hover:bg-muted"
                 )}
               >
                 {option}
@@ -152,7 +152,7 @@ export const QuickAddSheet = () => {
             aria-label="Note"
           />
           <Button
-            className="w-full"
+            className="w-full rounded-xl"
             size="lg"
             disabled={!payload || createMutation.isPending}
             onClick={onSave}

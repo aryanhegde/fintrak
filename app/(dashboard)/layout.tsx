@@ -12,9 +12,9 @@ type Props = {
 
 const DashboardLayout = ({ children }: Props) => {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-background">
       <Header />
-      <main className="px-3 lg:px-14">{children}</main>
+      <main id="main-content" className="mx-auto w-full max-w-[1320px] px-4 pb-24 pt-8 sm:px-8 lg:px-10 lg:pt-10">{children}</main>
       <SheetProvider />
       <QuickAddButton />
     </div>

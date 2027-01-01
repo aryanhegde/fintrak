@@ -17,7 +17,7 @@ export const UploadButton = ({ onUpload }: Props) => {
         <Button
           size="sm"
           variant="outline"
-          className="h-9 w-full rounded-lg border-slate-200 bg-white text-slate-700 hover:bg-slate-50 sm:w-auto"
+          className="h-10 w-full rounded-xl border-border bg-white text-slate-700 hover:bg-muted/40 sm:w-auto"
           {...getRootProps()}
         >
           <Upload className="mr-2 size-4" />

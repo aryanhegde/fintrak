@@ -4,20 +4,24 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 
 import { client } from "@/lib/hono";
+import { effectiveMonthRange } from "@/lib/query-range";
 import { convertAmountFromMiliunits } from "@/lib/utils";
 
 export const useGetInsights = () => {
   const params = useSearchParams();
-  const from = params.get("from") || "";
-  const to = params.get("to") || "";
-  const accountId = params.get("accountId") || "";
+  const { from, to } = effectiveMonthRange(
+    { from: params.get("from"), to: params.get("to") },
+    new Date()
+  );
+  const accountId = params.get("accountId") || undefined;
 
   const query = useQuery({
     queryKey: ["insights", { from, to, accountId }],
-    queryFn: async () => {
-      const response = await client.api.insights.$get({
-        query: { from, to, accountId },
-      });
+    queryFn: async ({ signal }) => {
+      const response = await client.api.insights.$get(
+        { query: { from, to, accountId } },
+        { init: { signal } }
+      );
 
       if (!response.ok) {
         throw new Error("Failed to fetch insights");

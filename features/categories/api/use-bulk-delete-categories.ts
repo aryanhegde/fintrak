@@ -25,8 +25,9 @@ export const useBulkDeleteCategories = () => {
     onSuccess: () => {
       toast.success("Categories Deleted");
       queryClient.invalidateQueries({ queryKey: ["categories"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["summary"] });
-      // TODO: Also invalidate summary
+      queryClient.invalidateQueries({ queryKey: ["insights"] });
     },
     onError: () => {
       toast.error("Failed to delete categories");

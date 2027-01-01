@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { DateRange } from "react-day-picker";
-import { ChevronDown } from "lucide-react";
+import { CalendarDays, ChevronDown } from "lucide-react";
 import qs from "query-string";
+import { useMedia } from "react-use";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 
 import { cn, formatDateRange } from "@/lib/utils";
@@ -31,7 +32,8 @@ const toDateRange = (range: {
   to: parseISO(range.to),
 });
 
-export const DateFilter = () => {
+export const DateFilter = ({ label, className }: { label?: string; className?: string }) => {
+  const isWide = useMedia("(min-width: 640px)", false);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -78,7 +80,7 @@ export const DateFilter = () => {
       { skipEmptyString: true, skipNull: true }
     );
 
-    router.push(url);
+    router.push(url, { scroll: false });
   };
 
   const onReset = () => {
@@ -90,25 +92,25 @@ export const DateFilter = () => {
     <Popover>
       <PopoverTrigger asChild>
         <Button
-          disabled={false}
           size="sm"
           variant="outline"
-          className="lg:w-auto w-full h-9 rounded-md px-3 font-normal bg-white/10 hover:bg-white/20 hover:text-white border-none focus:ring-offset-0 focus:ring-transparent outline-none text-white focus:bg-white/30 transition"
+          aria-label={`Choose date range, ${label ?? formatDateRange(toDateRange(effectiveRange))}`}
+          className={cn("h-10 w-full gap-2 rounded-xl border-border bg-white px-3.5 text-xs font-medium shadow-sm shadow-black/[0.02] sm:w-auto", className)}
         >
-          <span>{formatDateRange(toDateRange(effectiveRange))}</span>
+          <CalendarDays className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          <span>{label ?? formatDateRange(toDateRange(effectiveRange))}</span>
           <ChevronDown className="ml-2 size-4 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="lg:w-auto w-full p-0" align="start">
+      <PopoverContent className="w-auto max-w-[calc(100vw-2rem)] rounded-2xl p-0" align="start">
         <Calendar
           key={`${effectiveFrom}:${effectiveTo}`}
-          disabled={false}
           initialFocus
           mode="range"
           defaultMonth={date?.from}
           selected={date}
           onSelect={setDate}
-          numberOfMonths={2}
+          numberOfMonths={isWide ? 2 : 1}
         />
         <div className="p-4 w-full flex items-center gap-x-2">
           <PopoverClose asChild>

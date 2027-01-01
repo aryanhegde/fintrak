@@ -58,29 +58,15 @@ const app = new Hono().get(
       };
     }
 
-    const [currentPeriod, lastPeriod] = await Promise.all([
-      fetchTotals(auth.userId, startDate, endDate),
-      fetchTotals(auth.userId, lastPeriodStart, lastPeriodEnd),
-    ]);
-
-    const incomeChange = calculatePercentageChange(
-      currentPeriod.income,
-      lastPeriod.income
-    );
-    // Compare magnitudes so that positive = spending increased
-    const expensesChange = calculatePercentageChange(
-      Math.abs(currentPeriod.expenses),
-      Math.abs(lastPeriod.expenses)
-    );
-
-    const categoryTotals = await db
+    const categoryName = sql<string>`COALESCE(${categories.name}, 'Uncategorized')`;
+    const categoryTotalsQuery = db
       .select({
-        name: categories.name,
+        name: categoryName,
         value: sql`SUM(ABS(${transactions.amount}))`.mapWith(Number),
       })
       .from(transactions)
       .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .innerJoin(categories, eq(transactions.categoryId, categories.id))
+      .leftJoin(categories, eq(transactions.categoryId, categories.id))
       .where(
         and(
           accountId ? eq(transactions.accountId, accountId) : undefined,
@@ -90,16 +76,13 @@ const app = new Hono().get(
           lte(transactions.date, endDate)
         )
       )
-      .groupBy(categories.name)
+      .groupBy(categoryName)
       .orderBy(desc(sql`SUM(ABS(${transactions.amount}))`));
-
-    const topCategories = categoryTotals.slice(0, 5);
-    const totalSpending = categoryTotals.reduce((acc, c) => acc + c.value, 0);
 
     // Recurring detection always scans the last 120 days, independent of the
     // date filter (accountId still applies).
     const recurringWindowStart = subDays(new Date(), 120);
-    const recentTxns = await db
+    const recentTxnsQuery = db
       .select({
         payee: transactions.payee,
         amount: transactions.amount,
@@ -116,6 +99,30 @@ const app = new Hono().get(
       )
       .orderBy(transactions.date);
 
+    const databaseStartedAt = performance.now();
+    const [currentPeriod, lastPeriod, categoryTotals, recentTxns] =
+      await Promise.all([
+        fetchTotals(auth.userId, startDate, endDate),
+        fetchTotals(auth.userId, lastPeriodStart, lastPeriodEnd),
+        categoryTotalsQuery,
+        recentTxnsQuery,
+      ]);
+    c.header(
+      "Server-Timing",
+      `insights-db;dur=${(performance.now() - databaseStartedAt).toFixed(1)}`
+    );
+
+    const incomeChange = calculatePercentageChange(
+      currentPeriod.income,
+      lastPeriod.income
+    );
+    // Compare magnitudes so that positive = spending increased.
+    const expensesChange = calculatePercentageChange(
+      Math.abs(currentPeriod.expenses),
+      Math.abs(lastPeriod.expenses)
+    );
+    const topCategories = categoryTotals.slice(0, 5);
+    const totalSpending = categoryTotals.reduce((acc, c) => acc + c.value, 0);
     const recurring = detectRecurring(recentTxns);
 
     const healthScore = computeHealthScore(

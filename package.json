@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint . --ext .js,.mjs,.ts,.tsx --max-warnings 0 --ignore-pattern .next --ignore-pattern .claude --ignore-pattern .codex",
+    "lint": "eslint . --ext .js,.mjs,.ts,.tsx --max-warnings 0 --ignore-pattern .next --ignore-pattern .next-dev --ignore-pattern .claude --ignore-pattern .codex",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",

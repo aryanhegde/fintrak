@@ -103,24 +103,36 @@ export function TransactionsTable<TData, TValue>({
   const isSearchMiss = !isEmpty && filteredCount === 0;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-sm">
+    <div className="relative overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
       <ConfirmDialog />
 
-      <div className="flex items-center gap-4 border-b border-slate-100 px-5 py-4">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+      <div className="flex flex-col gap-4 border-b border-border/70 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-[15px] font-semibold tracking-tight">Transaction history</h2>
+            <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground" aria-label={`${filteredCount} transactions`}>
+              {filteredCount}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">Every payment, all in one place.</p>
+        </div>
+        <div className="relative w-full sm:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input
-            placeholder="Search payee…"
+            placeholder="Search by payee…"
+            aria-label="Search transactions by payee"
             value={searchQuery}
             onChange={(event) =>
               table.getColumn(filterKey)?.setFilterValue(event.target.value)
             }
-            className="h-9 rounded-lg border-slate-200 bg-slate-50 pl-9 text-sm placeholder:text-slate-400 focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-500/30 focus-visible:ring-offset-0"
+            className="h-10 rounded-xl border-border bg-muted/40 pl-9 pr-9 text-sm placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:ring-offset-0"
           />
+          {searchQuery && (
+            <button type="button" aria-label="Clear search" onClick={() => table.getColumn(filterKey)?.setFilterValue("")} className="absolute right-1 top-1 flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <X className="size-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
-        <p className="ml-auto hidden whitespace-nowrap text-xs tabular-nums text-slate-400 md:block">
-          {filteredCount} {filteredCount === 1 ? "transaction" : "transactions"}
-        </p>
       </div>
 
       {isEmpty || isSearchMiss ? (
@@ -128,29 +140,29 @@ export function TransactionsTable<TData, TValue>({
           <div
             className={cn(
               "mb-4 flex size-14 items-center justify-center rounded-2xl",
-              isSearchMiss ? "bg-slate-100" : "bg-blue-50"
+              isSearchMiss ? "bg-slate-100" : "bg-emerald-50"
             )}
           >
             {isSearchMiss ? (
-              <SearchX className="size-7 text-slate-500" />
+              <SearchX className="size-7 text-muted-foreground" />
             ) : (
-              <ReceiptText className="size-7 text-blue-600" />
+              <ReceiptText className="size-7 text-emerald-600" />
             )}
           </div>
-          <h3 className="text-base font-semibold text-slate-900">
-            {isSearchMiss ? `No matches for “${searchQuery}”` : "No transactions yet"}
+          <h3 className="text-base font-semibold text-foreground">
+            {isSearchMiss ? `No matches for “${searchQuery}”` : "No transactions in this period"}
           </h3>
-          <p className="mt-1 max-w-sm text-sm text-slate-500">
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
             {isSearchMiss
               ? "Try a different payee or clear the search."
-              : "Add your first transaction or import a CSV to get started."}
+              : "Try another date range or account, or add a transaction to get started."}
           </p>
           {isSearchMiss ? (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => table.getColumn(filterKey)?.setFilterValue("")}
-              className="mt-5 rounded-lg text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+              className="mt-5 rounded-lg text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
             >
               Clear search
             </Button>
@@ -159,7 +171,7 @@ export function TransactionsTable<TData, TValue>({
               <Button
                 size="sm"
                 onClick={onAddNew}
-                className="mt-5 rounded-lg bg-blue-600 text-white shadow-sm hover:bg-blue-700"
+                className="mt-5 rounded-xl bg-primary text-primary-foreground shadow-sm hover:bg-primary/90"
               >
                 <Plus className="mr-2 size-4" />
                 Add transaction
@@ -174,7 +186,7 @@ export function TransactionsTable<TData, TValue>({
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
-                  className="border-b border-slate-100 bg-slate-50/50 hover:bg-slate-50/50"
+                  className="border-b border-border/70 bg-muted/40 hover:bg-muted/40"
                 >
                   {headerGroup.headers.map((header) => (
                     <TableHead
@@ -201,13 +213,13 @@ export function TransactionsTable<TData, TValue>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className="group border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50/80 data-[state=selected]:bg-blue-50/40"
+                  className="group border-b border-border/70 transition-colors last:border-0 hover:bg-muted/60 data-[state=selected]:bg-emerald-50/40"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
                       className={cn(
-                        "px-3 py-3 first:pl-4 last:pr-4 sm:px-4 sm:first:pl-5 sm:last:pr-5",
+                        "px-2 py-4 first:pl-4 last:pr-4 sm:px-4 sm:first:pl-5 sm:last:pr-5",
                         cell.column.columnDef.meta?.cellClassName
                       )}
                     >
@@ -219,20 +231,20 @@ export function TransactionsTable<TData, TValue>({
             </TableBody>
           </Table>
 
-          <div className="flex items-center gap-3 border-t border-slate-100 px-5 py-3.5">
-            <p className="whitespace-nowrap text-xs tabular-nums text-slate-500">
+          <div className="flex flex-wrap items-center gap-3 border-t border-border/70 px-5 py-3.5">
+            <p className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
               Showing {rangeStart}–{rangeEnd} of {filteredCount}
             </p>
             <div className="ml-auto flex items-center gap-3">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="text-xs font-medium text-muted-foreground">
                   Rows
                 </span>
                 <Select
                   value={String(pageSize)}
                   onValueChange={(value) => table.setPageSize(Number(value))}
                 >
-                  <SelectTrigger className="h-8 w-[68px] rounded-lg border-slate-200 text-xs focus:ring-blue-500/30">
+                  <SelectTrigger aria-label="Rows per page" className="h-8 w-[68px] rounded-lg border-border text-xs focus:ring-emerald-500/30">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -244,7 +256,7 @@ export function TransactionsTable<TData, TValue>({
                   </SelectContent>
                 </Select>
               </div>
-              <p className="hidden whitespace-nowrap text-xs tabular-nums text-slate-500 sm:block">
+              <p className="hidden whitespace-nowrap text-xs tabular-nums text-muted-foreground sm:block">
                 Page {pageIndex + 1} of {Math.max(table.getPageCount(), 1)}
               </p>
               <div className="flex items-center gap-1.5">
@@ -253,7 +265,7 @@ export function TransactionsTable<TData, TValue>({
                   aria-label="Previous page"
                   onClick={() => table.previousPage()}
                   disabled={!table.getCanPreviousPage()}
-                  className="flex size-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:pointer-events-none disabled:opacity-40"
+                  className="flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
                 >
                   <ChevronLeft className="size-4" />
                 </button>
@@ -262,7 +274,7 @@ export function TransactionsTable<TData, TValue>({
                   aria-label="Next page"
                   onClick={() => table.nextPage()}
                   disabled={!table.getCanNextPage()}
-                  className="flex size-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:pointer-events-none disabled:opacity-40"
+                  className="flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
                 >
                   <ChevronRight className="size-4" />
                 </button>
@@ -273,7 +285,7 @@ export function TransactionsTable<TData, TValue>({
       )}
 
       {selectedRows.length > 0 && (
-        <div className="absolute inset-x-0 bottom-16 z-10 mx-auto flex w-fit items-center rounded-full bg-slate-900 py-1.5 pl-4 pr-1.5 text-white shadow-xl shadow-slate-900/20 duration-200 animate-in fade-in slide-in-from-bottom-2">
+        <div className="absolute inset-x-0 bottom-16 z-10 mx-auto flex w-fit items-center rounded-full bg-foreground py-1.5 pl-4 pr-1.5 text-white shadow-xl shadow-primary/20 duration-200 animate-in fade-in slide-in-from-bottom-2">
           <span className="whitespace-nowrap text-sm font-medium tabular-nums">
             {selectedRows.length} selected
           </span>
@@ -310,14 +322,15 @@ export function TransactionsTable<TData, TValue>({
 
 export const TransactionsTableSkeleton = () => {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200/60 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-5 py-4">
-        <Skeleton className="h-9 w-full rounded-lg sm:w-72" />
+    <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm" role="status" aria-label="Loading transaction history">
+      <div className="flex flex-col justify-between gap-4 border-b border-border/70 p-5 sm:flex-row sm:items-center sm:px-6">
+        <div className="space-y-2"><Skeleton className="h-4 w-44" /><Skeleton className="h-3 w-48" /></div>
+        <Skeleton className="h-10 w-full rounded-xl sm:w-64" />
       </div>
       {Array.from({ length: 8 }).map((_, index) => (
         <div
           key={index}
-          className="flex items-center gap-4 border-b border-slate-100 px-5 py-[15px] last:border-0"
+          className="flex items-center gap-4 border-b border-border/70 px-5 py-[15px] last:border-0"
         >
           <Skeleton className="size-9 shrink-0 rounded-full" />
           <Skeleton className="h-4 w-1/4" />
@@ -326,7 +339,7 @@ export const TransactionsTableSkeleton = () => {
           <Skeleton className="ml-auto h-4 w-24" />
         </div>
       ))}
-      <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3.5">
+      <div className="flex items-center justify-between border-t border-border/70 px-5 py-3.5">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-8 w-40 rounded-lg" />
       </div>

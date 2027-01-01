@@ -1,25 +1,17 @@
 import Link from "next/link";
-import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 
-type Props = {
-  href: string;
-  label: string;
-  isActive: boolean;
-};
+type Props = { href: string; label: string; isActive: boolean };
 
-export const NavButton = ({ href, isActive, label }: Props) => {
-  return (
-    <Button
-      asChild
-      size="sm"
-      variant="outline"
-      className={cn(
-        "w-full lg:w-auto justify-between font-normal hover:bg-white/20 hover:text-white border-none focus-visible:ring-offset-0 focus-visible:ring-transparent outline-none text-white focus:bg-white/30 transition",
-        isActive ? "bg-white/10 text-white" : "bg-transparent"
-      )}
-    >
-      <Link href={href}>{label}</Link>
-    </Button>
-  );
-};
+export const NavButton = ({ href, isActive, label }: Props) => (
+  <Link
+    href={href}
+    aria-current={isActive ? "page" : undefined}
+    className={cn(
+      "inline-flex h-10 items-center rounded-lg px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      isActive ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+    )}
+  >
+    {label}
+  </Link>
+);

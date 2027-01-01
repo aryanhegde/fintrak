@@ -14,9 +14,8 @@ function deferred<T>() {
 }
 
 describe("runSummaryReads", () => {
-  it("starts all five reads before any of them resolves", async () => {
+  it("starts all four reads before any of them resolves", async () => {
     const names = [
-      "currentTotals",
       "previousTotals",
       "currentCategories",
       "previousCategories",
@@ -24,17 +23,12 @@ describe("runSummaryReads", () => {
     ] as const;
     const started: string[] = [];
     const pending = {
-      currentTotals: deferred<string>(),
       previousTotals: deferred<string>(),
       currentCategories: deferred<string>(),
       previousCategories: deferred<string>(),
       activeDays: deferred<string>(),
     };
     const reads = {
-      currentTotals: () => {
-        started.push("currentTotals");
-        return pending.currentTotals.promise;
-      },
       previousTotals: () => {
         started.push("previousTotals");
         return pending.previousTotals.promise;
@@ -57,14 +51,12 @@ describe("runSummaryReads", () => {
 
     expect(started).toEqual(names);
 
-    pending.currentTotals.resolve("current-totals");
     pending.previousTotals.resolve("previous-totals");
     pending.currentCategories.resolve("current-categories");
     pending.previousCategories.resolve("previous-categories");
     pending.activeDays.resolve("active-days");
 
     await expect(resultPromise).resolves.toEqual({
-      currentTotals: "current-totals",
       previousTotals: "previous-totals",
       currentCategories: "current-categories",
       previousCategories: "previous-categories",
@@ -75,7 +67,6 @@ describe("runSummaryReads", () => {
   it("rejects the combined result when any read fails", async () => {
     const failure = new Error("database unavailable");
     const reads = {
-      currentTotals: () => Promise.resolve("current-totals"),
       previousTotals: () => Promise.reject(failure),
       currentCategories: () => Promise.resolve("current-categories"),
       previousCategories: () => Promise.resolve("previous-categories"),
