@@ -4,7 +4,7 @@ export const safeApiErrorHandler: ErrorHandler = (error, context) => {
   console.error("Unhandled API error", {
     method: context.req.method,
     path: context.req.path,
-    message: error instanceof Error ? error.message : String(error),
+    error,
   });
 
   return context.json({ error: "Internal server error" }, 500);
