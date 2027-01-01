@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/form";
 
 const formSchema = z.object({
-  date: z.coerce.date(),
+  date: z.coerce.date<Date>(),
   accountId: z.string().optional(),
   categoryId: z.string().nullable().optional(),
   payee: z.string().optional(),

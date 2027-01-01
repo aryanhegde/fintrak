@@ -18,7 +18,7 @@
     "@clerk/backend": "^3.11.4",
     "@clerk/nextjs": "^7.5.17",
     "@hono/clerk-auth": "^3.1.1",
-    "@hono/zod-validator": "^0.8.0",
+    "@hono/zod-validator": "^0.9.4",
     "@hookform/resolvers": "^3.4.2",
     "@neondatabase/serverless": "^1.1.0",
     "@paralleldrive/cuid2": "^2.2.2",
@@ -37,11 +37,12 @@
     "clsx": "^2.1.1",
     "date-fns": "^3.6.0",
     "drizzle-orm": "^0.45.2",
-    "drizzle-zod": "^0.7.1",
+    "drizzle-zod": "^0.8.3",
     "hono": "^4.13.1",
     "lucide-react": "^0.378.0",
-    "next": "^15.5.23",
+    "next": "^15.5.31",
     "next-themes": "^0.3.0",
+    "papaparse": "^5.7.2",
     "query-string": "^9.0.0",
     "react": "^19.2.7",
     "react-countup": "^6.5.3",
@@ -57,7 +58,7 @@
     "sonner": "^1.4.41",
     "tailwind-merge": "^2.3.0",
     "tailwindcss-animate": "^1.0.7",
-    "zod": "^3.25.76",
+    "zod": "^4.6.7",
     "zustand": "^4.5.2"
   },
   "devDependencies": {
@@ -76,6 +77,7 @@
   },
   "overrides": {
     "postcss": "$postcss",
-    "sharp": "^0.35.0"
+    "sharp": "^0.35.5",
+    "brace-expansion@^1.1.7": "^1.1.21"
   }
 }
