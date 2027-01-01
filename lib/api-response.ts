@@ -1,7 +1,14 @@
 import type { ErrorHandler } from "hono";
 
-export const safeApiErrorHandler: ErrorHandler = (_error, context) =>
-  context.json({ error: "Internal server error" }, 500);
+export const safeApiErrorHandler: ErrorHandler = (error, context) => {
+  console.error("Unhandled API error", {
+    method: context.req.method,
+    path: context.req.path,
+    message: error instanceof Error ? error.message : String(error),
+  });
+
+  return context.json({ error: "Internal server error" }, 500);
+};
 
 export async function parseApiResponse<T>(response: Response): Promise<T> {
   if (response.ok) {
