@@ -28,6 +28,19 @@ describe("parseDateRange", () => {
       });
   });
 
+  it("uses the requested timezone for calendar-day boundaries", () => {
+    expect(
+      parseDateRange(
+        { from: "2027-01-01", to: "2027-01-31" },
+        now,
+        "Asia/Kolkata"
+      )
+    ).toEqual({
+      startDate: new Date("2026-12-31T18:30:00.000Z"),
+      endDate: new Date("2027-01-31T18:29:59.999Z"),
+    });
+  });
+
   it("defaults to the previous 30 days", () => {
     expect(parseDateRange({}, now)).toEqual({
       startDate: new Date(2026, 6, 13, 0, 0),

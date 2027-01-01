@@ -14,13 +14,14 @@ export const getUserSummary = () => {
     now
   );
   const accountId = params.get("accountId") || undefined;
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const query = useQuery({
-    queryKey: ["summary", { from, to, accountId }],
+    queryKey: ["summary", { from, to, accountId, timeZone }],
     queryFn: async ({ signal }) => {
       const response = await client.api.summary.$get(
         {
-          query: { from, to, accountId },
+          query: { from, to, accountId, timeZone },
         },
         { init: { signal } }
       );

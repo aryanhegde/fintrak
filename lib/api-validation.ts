@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { endOfDay, format, isValid, parse, startOfDay, subDays } from "date-fns";
+import { format, isValid, parse, startOfDay, subDays } from "date-fns";
 import { z } from "zod";
 
 export {
@@ -18,18 +18,72 @@ const rawDateRangeQuerySchema = z.object({
   from: isoDateSchema.optional(),
   to: isoDateSchema.optional(),
   accountId: z.string().trim().min(1).optional(),
+  timeZone: z.string().optional(),
+}).superRefine((query, context) => {
+  if (!query.timeZone) return;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: query.timeZone });
+  } catch {
+    context.addIssue({
+      code: "custom",
+      path: ["timeZone"],
+      message: "Expected a valid IANA time zone",
+    });
+  }
 });
 
 type DateRangeQuery = z.infer<typeof rawDateRangeQuerySchema>;
 
+function startOfDayInTimeZone(date: string, timeZone: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  const targetWallTime = Date.UTC(year, month - 1, day);
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+
+  let timestamp = targetWallTime;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const parts = Object.fromEntries(
+      formatter.formatToParts(new Date(timestamp)).map(({ type, value }) => [
+        type,
+        value,
+      ])
+    );
+    const observedWallTime = Date.UTC(
+      Number(parts.year),
+      Number(parts.month) - 1,
+      Number(parts.day),
+      Number(parts.hour),
+      Number(parts.minute),
+      Number(parts.second)
+    );
+    timestamp += targetWallTime - observedWallTime;
+  }
+
+  return new Date(timestamp);
+}
+
 function resolveDateRange(query: DateRangeQuery, now: Date) {
+  const timeZone = query.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zonedStart = query.from
+    ? startOfDayInTimeZone(query.from, timeZone)
+    : startOfDay(subDays(now, 30));
+  const zonedEnd = query.to
+    ? startOfDayInTimeZone(query.to, timeZone)
+    : now;
+
   return {
-    startDate: query.from
-      ? parse(query.from, "yyyy-MM-dd", now)
-      : startOfDay(subDays(now, 30)),
+    startDate: zonedStart,
     endDate: query.to
-      ? endOfDay(parse(query.to, "yyyy-MM-dd", now))
-      : now,
+      ? new Date(zonedEnd.getTime() + 24 * 60 * 60 * 1000 - 1)
+      : zonedEnd,
   };
 }
 
@@ -69,9 +123,10 @@ export const boundedIdsSchema = z
   .max(500);
 export function parseDateRange(
   query: { from?: string; to?: string },
-  now = new Date()
+  now = new Date(),
+  timeZone?: string
 ) {
-  const result = rawDateRangeQuerySchema.safeParse(query);
+  const result = rawDateRangeQuerySchema.safeParse({ ...query, timeZone });
   if (!result.success) {
     throw new Error("Invalid date range");
   }
