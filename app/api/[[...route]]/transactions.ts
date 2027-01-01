@@ -123,32 +123,11 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
 
   app.onError(safeApiErrorHandler);
 
-  // Validate once before auth for structured 400s, then repeat the same shared
-  // validators on the typed handlers so Hono's generated client keeps its inputs.
-  app.get("/", apiValidator("query", dateRangeQuerySchema));
-  app.get("/:id", apiValidator("param", transactionIdParamSchema));
-  app.post("/", apiValidator("json", createTransactionSchema));
-  app.post(
-    "/bulk-create",
-    apiValidator("json", bulkCreateTransactionsSchema)
-  );
-  app.post(
-    "/bulk-delete",
-    apiValidator("json", bulkDeleteTransactionsSchema)
-  );
-  app.patch(
-    "/:id",
-    apiValidator("param", transactionIdParamSchema),
-    apiValidator("json", updateTransactionSchema)
-  );
-  app.delete("/:id", apiValidator("param", transactionIdParamSchema));
-
-  app.use("*", dependencies.authMiddleware);
-
   return app
     .get(
       "/",
       apiValidator("query", dateRangeQuerySchema),
+      dependencies.authMiddleware,
       async (context) => {
         const userId = dependencies.getUserId(context);
         const { accountId, startDate, endDate } = context.req.valid("query");
@@ -170,6 +149,7 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
     .get(
       "/:id",
       apiValidator("param", transactionIdParamSchema),
+      dependencies.authMiddleware,
       async (context) => {
         const userId = dependencies.getUserId(context);
         const { id } = context.req.valid("param");
@@ -192,6 +172,7 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
     .post(
       "/",
       apiValidator("json", createTransactionSchema),
+      dependencies.authMiddleware,
       async (context) => {
         const userId = dependencies.getUserId(context);
         const values = context.req.valid("json");
@@ -227,6 +208,7 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
     .post(
       "/bulk-create",
       apiValidator("json", bulkCreateTransactionsSchema),
+      dependencies.authMiddleware,
       async (context) => {
         const userId = dependencies.getUserId(context);
         const values = context.req.valid("json");
@@ -260,6 +242,7 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
     .post(
       "/bulk-delete",
       apiValidator("json", bulkDeleteTransactionsSchema),
+      dependencies.authMiddleware,
       async (context) => {
         const userId = dependencies.getUserId(context);
         const values = context.req.valid("json");
@@ -279,6 +262,7 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
       "/:id",
       apiValidator("param", transactionIdParamSchema),
       apiValidator("json", updateTransactionSchema),
+      dependencies.authMiddleware,
       async (context) => {
         const userId = dependencies.getUserId(context);
         const { id } = context.req.valid("param");
@@ -319,6 +303,7 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
     .delete(
       "/:id",
       apiValidator("param", transactionIdParamSchema),
+      dependencies.authMiddleware,
       async (context) => {
         const userId = dependencies.getUserId(context);
         const { id } = context.req.valid("param");
