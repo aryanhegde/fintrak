@@ -2,12 +2,13 @@ import { create } from "zustand";
 
 type NewCategoryState = {
   isOpen: boolean;
-  onOpen: () => void;
+  parentId?: string;
+  onOpen: (parentId?: string) => void;
   onClose: () => void;
 };
 
 export const useNewCategory = create<NewCategoryState>((set) => ({
   isOpen: false,
-  onOpen: () => set({ isOpen: true }),
-  onClose: () => set({ isOpen: false }),
+  onOpen: (parentId) => set({ isOpen: true, parentId }),
+  onClose: () => set({ isOpen: false, parentId: undefined }),
 }));

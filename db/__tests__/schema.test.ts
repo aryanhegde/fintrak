@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { getTableConfig } from "drizzle-orm/pg-core";
 import {
   accounts,
+  billScheduleOccurrences,
+  billSchedules,
+  insertBillScheduleSchema,
   insertAccountSchema,
   insertCategorySchema,
   insertTransactionSchema,
@@ -95,5 +98,61 @@ describe("query indexes", () => {
       name: "transactions_account_id_date_idx",
       columns: ["account_id", "date"],
     });
+  });
+
+  it("indexes schedules for user lookup and occurrences for idempotent catch-up", () => {
+    expect(indexMetadata(billSchedules)).toContainEqual({
+      name: "bill_schedules_user_active_idx",
+      columns: ["user_id", "deleted_at", "paused_at", "next_due_date"],
+    });
+    expect(indexMetadata(billScheduleOccurrences)).toContainEqual({
+      name: "bill_schedule_occurrences_unique_schedule_date",
+      columns: ["schedule_id", "occurrence_date"],
+    });
+  });
+});
+
+describe("bill schedule schema", () => {
+  it("accepts a positive bill with a supported cadence", () => {
+    expect(
+      insertBillScheduleSchema.safeParse({
+        id: "bill_1",
+        userId: "user_1",
+        payee: "Power",
+        amount: 120000,
+        accountId: "acc_1",
+        categoryId: null,
+        cadence: "monthly",
+        nextDueDate: new Date("2027-01-31"),
+        anchorMonth: 1,
+        anchorDay: 31,
+      }).success
+    ).toBe(true);
+  });
+
+  it("rejects non-positive amounts and unsupported cadences", () => {
+    const base = {
+      id: "bill_1",
+      userId: "user_1",
+      payee: "Power",
+      amount: 120000,
+      accountId: "acc_1",
+      cadence: "monthly",
+      nextDueDate: new Date("2027-01-31"),
+      anchorMonth: 1,
+      anchorDay: 31,
+    };
+
+    expect(insertBillScheduleSchema.safeParse({ ...base, amount: 0 }).success).toBe(false);
+    expect(insertBillScheduleSchema.safeParse({ ...base, cadence: "daily" }).success).toBe(false);
+  });
+
+  it("cascades schedules with account deletion and nulls deleted categories", () => {
+    const foreignKeys = getTableConfig(billSchedules).foreignKeys.map((key) => ({
+      onDelete: key.onDelete,
+      columns: key.reference().columns.map((column) => column.name),
+    }));
+    expect(foreignKeys).toContainEqual({ onDelete: "cascade", columns: ["account_id"] });
+    expect(foreignKeys).toContainEqual({ onDelete: "set null", columns: ["category_id"] });
   });
 });

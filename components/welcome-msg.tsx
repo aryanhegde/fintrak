@@ -1,16 +1,21 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 
 export const WelcomeMsg = () => {
   const { user } = useUser();
+  const [greeting, setGreeting] = useState("Welcome back");
+  useEffect(() => {
+    const hour = new Date().getHours();
+    setGreeting(
+      hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
+    );
+  }, []);
   return (
-    <div>
-      <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Your finances, in focus</p>
-      <h1 className="text-3xl font-semibold tracking-[-0.045em] sm:text-[36px] sm:leading-tight">Overview</h1>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Welcome back{user?.firstName ? `, ${user.firstName}` : ""}. Here’s your financial picture.
-      </p>
-    </div>
+    <h1 className="min-w-0 break-words text-2xl font-semibold tracking-[-0.045em] sm:text-[32px] sm:leading-tight">
+      {greeting}
+      {user?.firstName && ", " + user.firstName}
+    </h1>
   );
 };

@@ -34,7 +34,7 @@ function mockSummaryReads(days: Day[]) {
       then: (resolve: (rows: unknown[]) => unknown) => {
         executed.push(`${currentPeriod ? "current" : "previous"}-${kind}`);
         const rows = kind === "days"
-          ? days
+          ? currentPeriod ? days : [{date:new Date(2026,6,2),income:8000,expenses:2000}]
           : kind === "categories"
             ? [{ name: "Food", value: currentPeriod ? 3000 : 2000 }]
             : [{

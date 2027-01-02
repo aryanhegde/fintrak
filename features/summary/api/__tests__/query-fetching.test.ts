@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...await importOriginal<typeof import("@tanstack/react-query")>(),
-  useQuery: vi.fn(),
+  useQuery: vi.fn(() => ({ data: undefined })),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => state.params }));
 vi.mock("@/lib/hono", () => ({
@@ -56,7 +56,7 @@ describe("financial query fetching", () => {
       ok: true,
       json: async () => ({ data: {
         incomeAmount: 1000, expensesAmount: -500, remainingAmount: 500,
-        categories: [], allCategories: [], previousCategories: [], days: [],
+        categories: [], allCategories: [], previousCategories: [], days: [], previousDays: [],
       } }),
     });
     state.insights.mockResolvedValue({
@@ -80,7 +80,12 @@ describe("financial query fetching", () => {
     expect(initial.queryKey).toEqual(canonical.queryKey);
     expect(state.insights).toHaveBeenCalledTimes(1);
     expect(state.insights.mock.calls[0][0]).toEqual({
-      query: { from: "2026-08-01", to: "2026-08-31", accountId: undefined },
+      query: {
+        from: "2026-08-01",
+        to: "2026-08-31",
+        accountId: undefined,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
     });
     client.clear();
   });

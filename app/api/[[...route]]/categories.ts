@@ -1,5 +1,6 @@
 import { clerkMiddleware, getAuth } from "@hono/clerk-auth";
 import { createId } from "@paralleldrive/cuid2";
+import { dailyCategories, dailyGroups } from "@/lib/daily-categories";
 import { and, eq, inArray } from "drizzle-orm";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import { z } from "zod";
@@ -22,8 +23,12 @@ export const DEFAULT_CATEGORY_NAMES = [
 ];
 
 export type CategoryRecord = typeof categories.$inferSelect;
-export type CategoryListItem = Pick<CategoryRecord, "id" | "name">;
-export type CategoryValues = Pick<CategoryRecord, "name">;
+export type CategoryListItem = Pick<CategoryRecord, "id" | "name"> & {
+  parentId?: string | null;
+};
+export type CategoryValues = Pick<CategoryRecord, "name"> & {
+  parentId?: string | null;
+};
 
 export type CategoriesRepository = {
   list: (userId: string) => Promise<CategoryListItem[]>;
@@ -36,10 +41,8 @@ export type CategoriesRepository = {
   ) => Promise<CategoryRecord | undefined>;
   remove: (userId: string, id: string) => Promise<{ id: string } | undefined>;
   removeMany: (userId: string, ids: string[]) => Promise<{ id: string }[]>;
-  bootstrap: (
-    userId: string,
-    names: string[]
-  ) => Promise<CategoryListItem[]>;
+  bootstrap: (userId: string, names: string[]) => Promise<CategoryListItem[]>;
+  organize?: (userId: string, groups: string[]) => Promise<void>;
   hasAny: (userId: string) => Promise<boolean>;
 };
 
@@ -55,6 +58,7 @@ const categoryIdParamSchema = z.object({
 
 const categoryValuesSchema = z.object({
   name: categoryNameSchema,
+  parentId: z.string().min(1).nullable().optional(),
 });
 
 const bulkDeleteCategoriesSchema = z.object({
@@ -88,6 +92,31 @@ export function createCategoriesApp(dependencies: CategoriesDependencies) {
       const data = await dependencies.repository.list(userId);
       return context.json({ data });
     })
+    .post(
+      "/organize",
+      apiValidator(
+        "json",
+        z.object({
+          groups: z
+            .array(
+              z.string().refine((key) => Object.hasOwn(dailyCategories, key))
+            )
+            .min(1)
+            .max(Object.keys(dailyCategories).length),
+        })
+      ),
+      async (context) => {
+        const userId = dependencies.getUserId(context);
+        if (!userId) return context.json({ error: "Unauthorized" }, 401);
+        if (!dependencies.repository.organize)
+          return context.json({ error: "Unavailable" }, 503);
+        await dependencies.repository.organize(
+          userId,
+          context.req.valid("json").groups
+        );
+        return context.json({ ok: true });
+      }
+    )
     .post("/bootstrap", async (context) => {
       const userId = dependencies.getUserId(context);
       if (!userId) {
@@ -126,32 +155,43 @@ export function createCategoriesApp(dependencies: CategoriesDependencies) {
         return context.json({ data });
       }
     )
-    .post(
-      "/",
-      apiValidator("json", categoryValuesSchema),
-      async (context) => {
-        const userId = dependencies.getUserId(context);
-        const values = context.req.valid("json");
+    .post("/", apiValidator("json", categoryValuesSchema), async (context) => {
+      const userId = dependencies.getUserId(context);
+      const values = context.req.valid("json");
 
-        if (!userId) {
-          return context.json({ error: "Unauthorized" }, 401);
-        }
-
-        try {
-          const data = await dependencies.repository.create(userId, values);
-          return context.json({ data });
-        } catch (error) {
-          if (isUniqueViolation(error)) {
-            return context.json(
-              { error: "Category name already exists" },
-              409
-            );
-          }
-
-          throw error;
-        }
+      if (!userId) {
+        return context.json({ error: "Unauthorized" }, 401);
       }
-    )
+      if (values.parentId) {
+        const rows = await dependencies.repository.list(userId);
+        const current = context.req.param("id");
+        const parent = rows.find((row) => row.id === values.parentId);
+        if (
+          !parent ||
+          parent.parentId ||
+          current === parent.id ||
+          (current && rows.some((row) => row.parentId === current))
+        )
+          return context.json(
+            {
+              error:
+                "Choose a top-level parent for a category without children",
+            },
+            400
+          );
+      }
+
+      try {
+        const data = await dependencies.repository.create(userId, values);
+        return context.json({ data });
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          return context.json({ error: "Category name already exists" }, 409);
+        }
+
+        throw error;
+      }
+    })
     .post(
       "/bulk-delete",
       apiValidator("json", bulkDeleteCategoriesSchema),
@@ -185,6 +225,24 @@ export function createCategoriesApp(dependencies: CategoriesDependencies) {
         if (!userId) {
           return context.json({ error: "Unauthorized" }, 401);
         }
+        if (values.parentId) {
+          const rows = await dependencies.repository.list(userId);
+          const current = context.req.param("id");
+          const parent = rows.find((row) => row.id === values.parentId);
+          if (
+            !parent ||
+            parent.parentId ||
+            current === parent.id ||
+            (current && rows.some((row) => row.parentId === current))
+          )
+            return context.json(
+              {
+                error:
+                  "Choose a top-level parent for a category without children",
+              },
+              400
+            );
+        }
 
         try {
           const data = await dependencies.repository.update(userId, id, values);
@@ -195,10 +253,7 @@ export function createCategoriesApp(dependencies: CategoriesDependencies) {
           return context.json({ data });
         } catch (error) {
           if (isUniqueViolation(error)) {
-            return context.json(
-              { error: "Category name already exists" },
-              409
-            );
+            return context.json({ error: "Category name already exists" }, 409);
           }
 
           throw error;
@@ -235,6 +290,7 @@ const drizzleCategoriesRepository: CategoriesRepository = {
       .select({
         id: categories.id,
         name: categories.name,
+        parentId: categories.parentId,
       })
       .from(categories)
       .where(eq(categories.userId, userId));
@@ -245,6 +301,7 @@ const drizzleCategoriesRepository: CategoriesRepository = {
       .select({
         id: categories.id,
         name: categories.name,
+        parentId: categories.parentId,
       })
       .from(categories)
       .where(and(eq(categories.userId, userId), eq(categories.id, id)));
@@ -305,6 +362,20 @@ const drizzleCategoriesRepository: CategoriesRepository = {
       .returning({ id: categories.id, name: categories.name });
   },
 
+  async organize(userId, groups) {
+    const plans = dailyGroups(await this.list(userId)).filter((group) =>
+      groups.includes(group.key)
+    );
+    const values: (typeof categories.$inferInsert)[] = [];
+    for (const group of plans) {
+      const parentId = group.parentId ?? createId();
+      if (!group.parentId)
+        values.push({ id: parentId, userId, name: group.name });
+      for (const name of group.children)
+        values.push({ id: createId(), userId, name, parentId });
+    }
+    if (values.length) await db.insert(categories).values(values);
+  },
   async hasAny(userId) {
     const existing = await db
       .select({ id: categories.id })

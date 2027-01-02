@@ -33,10 +33,12 @@ function createRepository(): CategoriesRepository {
   };
 }
 
-function createTestApp(input: {
-  userId?: string | null;
-  repository?: CategoriesRepository;
-} = {}) {
+function createTestApp(
+  input: {
+    userId?: string | null;
+    repository?: CategoriesRepository;
+  } = {}
+) {
   const repository = input.repository ?? createRepository();
   const authMiddleware = vi.fn<MiddlewareHandler>(async (_context, next) =>
     next()
@@ -145,14 +147,17 @@ describe("categories API request contracts", () => {
   it.each([
     ["blank", "   "],
     ["over 80 characters", "a".repeat(81)],
-  ])("returns a structured 400 for a %s category name", async (_label, name) => {
-    const { app, repository } = createTestApp();
+  ])(
+    "returns a structured 400 for a %s category name",
+    async (_label, name) => {
+      const { app, repository } = createTestApp();
 
-    const response = await app.request("/", jsonRequest("POST", { name }));
+      const response = await app.request("/", jsonRequest("POST", { name }));
 
-    await expectStructured400(response, "name");
-    expect(repository.create).not.toHaveBeenCalled();
-  });
+      await expectStructured400(response, "name");
+      expect(repository.create).not.toHaveBeenCalled();
+    }
+  );
 
   it("updates an owned category", async () => {
     const { app, repository } = createTestApp();
@@ -386,4 +391,26 @@ describe("categories API request contracts", () => {
       expect(responseBody).not.toContain("submitted data");
     }
   );
+});
+
+it("only applies explicitly selected daily groups for the signed-in user", async () => {
+  const organize = vi.fn().mockResolvedValue(undefined);
+  const { app } = createTestApp({
+    repository: { ...createRepository(), organize },
+  });
+  for (const groups of [[], ["unknown"], ["constructor"]]) {
+    expect(
+      (await app.request("/organize", jsonRequest("POST", { groups }))).status
+    ).toBe(400);
+  }
+  expect(organize).not.toHaveBeenCalled();
+  expect(
+    (
+      await app.request(
+        "/organize",
+        jsonRequest("POST", { groups: ["Travel"] })
+      )
+    ).status
+  ).toBe(200);
+  expect(organize).toHaveBeenCalledExactlyOnceWith("user-a", ["Travel"]);
 });

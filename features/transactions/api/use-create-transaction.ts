@@ -5,7 +5,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { client } from "@/lib/hono";
 import { parseApiResponse } from "@/lib/api-response";
 
-type ResponseType = InferResponseType<typeof client.api.transactions.$post>;
+type ResponseType = InferResponseType<
+  typeof client.api.transactions.$post,
+  200
+>;
 type RequestType = InferRequestType<
   typeof client.api.transactions.$post
 >["json"];
@@ -19,8 +22,26 @@ export const useCreateTransaction = () => {
 
       return parseApiResponse<ResponseType>(response);
     },
-    onSuccess: () => {
-      toast.success("Transaction created");
+    onSuccess: (result) => {
+      toast.success("Transaction created", {
+        action: {
+          label: "Undo",
+          onClick: async () => {
+            try {
+              await parseApiResponse(
+                await client.api.transactions[":id"].$delete({
+                  param: { id: result.data.id },
+                })
+              );
+              for (const key of ["transactions", "summary", "insights"])
+                queryClient.invalidateQueries({ queryKey: [key] });
+              toast.success("Entry removed");
+            } catch {
+              toast.error("Could not undo transaction");
+            }
+          },
+        },
+      });
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["summary"] });
       queryClient.invalidateQueries({ queryKey: ["insights"] });

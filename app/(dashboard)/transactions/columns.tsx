@@ -106,14 +106,27 @@ export const columns: ColumnDef<ResponseType>[] = [
             {monogramInitials(payee)}
           </span>
           <div className="min-w-0 max-w-[80px] min-[375px]:max-w-[120px] sm:max-w-[180px] xl:max-w-[260px]">
-            <span className="block truncate text-sm font-medium text-foreground" title={payee}>
+            <span
+              className="block truncate text-sm font-medium text-foreground"
+              title={payee}
+            >
               {payee}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {[
+                row.original.paymentMethod,
+                row.original.details?.length ? "Mixed purchase" : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </span>
             <span className="mt-1 block text-[11px] text-muted-foreground sm:hidden">
               {format(new Date(row.original.date), "dd MMM yyyy")}
             </span>
             <span className="mt-1 hidden truncate text-[11px] text-muted-foreground sm:block md:hidden">
-              {row.original.category || "Uncategorized"}
+              {row.original.details?.length
+                ? "Mixed purchase"
+                : row.original.category || "Uncategorized"}
             </span>
           </div>
         </div>
@@ -126,7 +139,11 @@ export const columns: ColumnDef<ResponseType>[] = [
     cell: ({ row }) => (
       <CategoryColumn
         id={row.original.id}
-        category={row.original.category}
+        category={
+          row.original.details?.length
+            ? "Mixed purchase"
+            : row.original.category
+        }
         categoryId={row.original.categoryId}
       />
     ),

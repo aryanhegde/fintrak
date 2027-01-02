@@ -2,6 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 
+import { format } from "date-fns";
+import { spendingTrend } from "@/lib/overview";
 import { client } from "@/lib/hono";
 import { effectiveMonthRange } from "@/lib/query-range";
 import { convertAmountFromMiliunits } from "@/lib/utils";
@@ -31,6 +33,13 @@ export const getUserSummary = () => {
       }
 
       const { data } = await response.json();
+      const toRupees = (day: (typeof data.days)[number]) => ({
+        ...day,
+        income: convertAmountFromMiliunits(day.income),
+        expenses: convertAmountFromMiliunits(day.expenses),
+      });
+      const days = data.days.map(toRupees);
+      const previousDays = data.previousDays.map(toRupees);
       return {
         ...data,
         incomeAmount: convertAmountFromMiliunits(data.incomeAmount),
@@ -48,14 +57,23 @@ export const getUserSummary = () => {
           ...category,
           value: convertAmountFromMiliunits(category.value),
         })),
-        days: data.days.map((day) => ({
-          ...day,
-          income: convertAmountFromMiliunits(day.income),
-          expenses: convertAmountFromMiliunits(day.expenses),
-        })),
+        days,
+        previousDays,
       };
     },
   });
 
-  return query;
+  const today = format(now, "yyyy-MM-dd");
+  return {
+    ...query,
+    from,
+    to,
+    today,
+    accountId,
+    trend: spendingTrend(
+      query.data?.days ?? [],
+      query.data?.previousDays ?? [],
+      today
+    ),
+  };
 };

@@ -10,7 +10,12 @@ import {
 
 describe("summarizeTransactions", () => {
   it("splits inflow, outflow and net", () => {
-    const rows = [{ amount: 200 }, { amount: -120.5 }, { amount: 100 }, { amount: -30 }];
+    const rows = [
+      { amount: 200 },
+      { amount: -120.5 },
+      { amount: 100 },
+      { amount: -30 },
+    ];
     expect(summarizeTransactions(rows)).toEqual({
       inflow: 300,
       outflow: 150.5,
@@ -19,7 +24,11 @@ describe("summarizeTransactions", () => {
   });
 
   it("returns zeros for an empty period", () => {
-    expect(summarizeTransactions([])).toEqual({ inflow: 0, outflow: 0, net: 0 });
+    expect(summarizeTransactions([])).toEqual({
+      inflow: 0,
+      outflow: 0,
+      net: 0,
+    });
   });
 });
 
@@ -63,8 +72,8 @@ describe("payeeDisplay", () => {
     expect(payeeDisplay(null, "Tea")).toBe("Tea");
   });
 
-  it("falls back to Cash when both are null", () => {
-    expect(payeeDisplay(null, null)).toBe("Cash");
+  it("falls back to Uncategorized when both are null", () => {
+    expect(payeeDisplay(null, null)).toBe("Uncategorized");
   });
 
   it("treats an empty-string payee as missing", () => {

@@ -3,7 +3,8 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { formatCurrency } from "@/lib/utils";
 import { CategoryTooltip } from "./category-tooltip";
 
-export const CATEGORY_COLORS = ["#17634b", "#7f9f82", "#c5af78", "#87969c", "#c78166"];
+import { CATEGORY_COLORS } from "./category-colors";
+export { CATEGORY_COLORS };
 
 type Props = {
   data: {

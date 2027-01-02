@@ -1,16 +1,18 @@
+import { readSpending } from "@/lib/read-spending";
 import { Hono } from "hono";
 import { clerkMiddleware, getAuth } from "@hono/clerk-auth";
 import { subDays, differenceInDays } from "date-fns";
-import { and, desc, eq, gte, lt, lte, sql, sum } from "drizzle-orm";
+import { and, eq, gte, lte, sql, sum } from "drizzle-orm";
 
 import { db } from "@/db/drizzle";
-import { accounts, categories, transactions } from "@/db/schema";
+import { accounts, transactions } from "@/db/schema";
 import { calculatePercentageChange } from "@/lib/utils";
-import { buildInsights, computeHealthScore, detectRecurring } from "@/lib/insights";
 import {
-  apiValidator,
-  dateRangeQuerySchema,
-} from "@/lib/api-validation";
+  buildInsights,
+  computeHealthScore,
+  detectRecurring,
+} from "@/lib/insights";
+import { apiValidator, dateRangeQuerySchema } from "@/lib/api-validation";
 
 const app = new Hono().get(
   "/",
@@ -58,27 +60,6 @@ const app = new Hono().get(
       };
     }
 
-    const categoryName = sql<string>`COALESCE(${categories.name}, 'Uncategorized')`;
-    const categoryTotalsQuery = db
-      .select({
-        name: categoryName,
-        value: sql`SUM(ABS(${transactions.amount}))`.mapWith(Number),
-      })
-      .from(transactions)
-      .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-      .leftJoin(categories, eq(transactions.categoryId, categories.id))
-      .where(
-        and(
-          accountId ? eq(transactions.accountId, accountId) : undefined,
-          eq(accounts.userId, auth.userId),
-          lt(transactions.amount, 0),
-          gte(transactions.date, startDate),
-          lte(transactions.date, endDate)
-        )
-      )
-      .groupBy(categoryName)
-      .orderBy(desc(sql`SUM(ABS(${transactions.amount}))`));
-
     // Recurring detection always scans the last 120 days, independent of the
     // date filter (accountId still applies).
     const recurringWindowStart = subDays(new Date(), 120);
@@ -104,7 +85,9 @@ const app = new Hono().get(
       await Promise.all([
         fetchTotals(auth.userId, startDate, endDate),
         fetchTotals(auth.userId, lastPeriodStart, lastPeriodEnd),
-        categoryTotalsQuery,
+        readSpending(auth.userId, startDate, endDate, accountId).then(
+          (r) => r.allCategories
+        ),
         recentTxnsQuery,
       ]);
     c.header(

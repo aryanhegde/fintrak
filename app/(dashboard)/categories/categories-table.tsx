@@ -1,193 +1,320 @@
 "use client";
 
-import * as React from "react";
+import { useState } from "react";
 import {
-  ColumnFiltersState,
-  Row,
-  SortingState,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
-import { ChevronLeft, ChevronRight, Plus, Search, SearchX, Tags, Trash2, X } from "lucide-react";
-
+  CheckSquare,
+  ChevronDown,
+  CornerDownRight,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useConfirm } from "@/hooks/use-confirm";
-import { cn } from "@/lib/utils";
-
-import { columns, type ResponseType } from "./columns";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { useNewCategory } from "@/features/categories/hooks/use-new-category";
+import { useOpenCategory } from "@/features/categories/hooks/use-open-category";
+import { useBulkDeleteCategories } from "@/features/categories/api/use-bulk-delete-categories";
+import type { Category } from "@/lib/spending";
+import { categoryGroups } from "@/lib/daily-categories";
+import { CategoryIcon } from "./category-icon";
+import Actions from "./actions";
 
 type Props = {
-  data: ResponseType[];
-  onDelete: (rows: Row<ResponseType>[]) => void;
-  onAddNew: () => void;
-  disabled?: boolean;
+  rows: Category[];
+  expanded: string[];
+  setExpanded: (names: string[]) => void;
+  search: string;
+  setSearch: (text: string) => void;
 };
-
-export function CategoriesTable({ data, onDelete, onAddNew, disabled }: Props) {
-  const [ConfirmDialog, confirm] = useConfirm(
-    "Delete selected categories?",
-    "The selected categories will be deleted. This action cannot be undone."
-  );
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [rowSelection, setRowSelection] = React.useState({});
-
-  const table = useReactTable({
-    data,
-    columns,
-    getRowId: (row) => row.id,
-    enableRowSelection: !disabled,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onRowSelectionChange: setRowSelection,
-    state: { sorting, columnFilters, rowSelection },
-  });
-
-  const searchQuery = (table.getColumn("name")?.getFilterValue() as string) ?? "";
-  const selectedRows = table.getFilteredSelectedRowModel().rows;
-  const filteredCount = table.getFilteredRowModel().rows.length;
-  const { pageIndex, pageSize } = table.getState().pagination;
-  const rangeStart = filteredCount === 0 ? 0 : pageIndex * pageSize + 1;
-  const rangeEnd = Math.min((pageIndex + 1) * pageSize, filteredCount);
-  const isEmpty = data.length === 0;
-
+export function CategoriesTable({
+  rows,
+  expanded,
+  setExpanded,
+  search,
+  setSearch,
+}: Props) {
+  const add = useNewCategory((s) => s.onOpen);
+  const edit = useOpenCategory((s) => s.onOpen);
+  const remove = useBulkDeleteCategories();
+  const [selecting, select] = useState(false);
+  const [checked, setChecked] = useState<string[]>([]);
+  const [confirm, setConfirm] = useState(false);
+  const groups = categoryGroups(rows, search);
+  const parents = groups
+    .filter((g) => g.children.length)
+    .map((g) => g.row.name);
+  const all = parents.every((name) => expanded.includes(name));
+  const selected = rows.filter((r) => checked.includes(r.id));
+  const toggle = (name: string) =>
+    setExpanded(
+      expanded.includes(name)
+        ? expanded.filter((n) => n !== name)
+        : [...expanded, name]
+    );
+  const toggleId = (id: string) =>
+    setChecked(
+      checked.includes(id) ? checked.filter((v) => v !== id) : [...checked, id]
+    );
+  const finish = () => {
+    select(false);
+    setChecked([]);
+    setConfirm(false);
+  };
+  const searching = !!search.trim();
+  const results = groups
+    .flatMap(({ row, children }) => [row, ...children])
+    .filter((row) =>
+      row.name.toLowerCase().includes(search.trim().toLowerCase())
+    )
+    .map((row) => row.id);
+  const allSelected =
+    results.length > 0 && results.every((id) => checked.includes(id));
+  const iconStyle =
+    "size-10 shrink-0 rounded-xl text-muted-foreground hover:bg-accent hover:text-primary";
+  function checkbox(row: Category) {
+    return (
+      selecting && (
+        <Checkbox
+          aria-label={"Select " + row.name}
+          checked={checked.includes(row.id)}
+          onCheckedChange={() => toggleId(row.id)}
+        />
+      )
+    );
+  }
   return (
-    <div>
-      <ConfirmDialog />
-      {!isEmpty && (
-        <div className="flex flex-col gap-3 border-b border-border/70 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input
-              placeholder="Search categories…"
-              aria-label="Search categories by name"
-              value={searchQuery}
-              onChange={(event) => table.getColumn("name")?.setFilterValue(event.target.value)}
-              className="h-10 rounded-xl border-border bg-muted/40 pl-9 pr-9 text-sm focus-visible:ring-1 focus-visible:ring-offset-0"
+    <section
+      aria-label="Category list"
+      className="overflow-hidden rounded-2xl border bg-white shadow-sm"
+    >
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b p-3 sm:px-5 sm:py-4">
+          <div className="relative w-full sm:max-w-xs sm:flex-1">
+            <Search
+              aria-hidden="true"
+              className="absolute left-3 top-3 size-4 text-muted-foreground"
             />
-            {searchQuery && (
-              <button type="button" aria-label="Clear category search" onClick={() => table.getColumn("name")?.setFilterValue("")} className="absolute right-2 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <X className="size-3.5" aria-hidden="true" />
+            <Input
+              aria-label="Search categories and subcategories"
+              placeholder="Search categories and subcategories"
+              className="rounded-xl bg-muted/40 pl-9 pr-9 text-[13px]"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button
+                aria-label="Clear search"
+                onClick={() => setSearch("")}
+                className="absolute right-0 top-0 grid size-10 place-items-center"
+              >
+                <X className="size-4" />
               </button>
             )}
           </div>
-          <p className="text-xs tabular-nums text-muted-foreground sm:ml-auto" aria-live="polite">
-            {searchQuery ? `${filteredCount} ${filteredCount === 1 ? "match" : "matches"}` : `${data.length} ${data.length === 1 ? "category" : "categories"}`}
-          </p>
-        </div>
-      )}
-
-      {selectedRows.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-border/70 bg-accent/60 px-5 py-2.5 sm:px-6">
-          <span className="text-xs font-medium tabular-nums text-primary">{selectedRows.length} selected</span>
-          <Button variant="ghost" size="sm" onClick={() => table.resetRowSelection()} className="h-8 px-2 text-xs text-muted-foreground">Clear selection</Button>
+          {!searching && parents.length > 0 && (
+            <Button
+              variant="ghost"
+              className="ml-auto rounded-xl px-3 text-[13px] text-primary"
+              onClick={() => setExpanded(all ? [] : parents)}
+            >
+              {all ? "Collapse all" : "Expand all"}
+            </Button>
+          )}
           <Button
-            variant="outline"
-            size="sm"
-            disabled={disabled}
-            onClick={async () => {
-              const ok = await confirm();
-              if (ok) {
-                onDelete(selectedRows);
-                table.resetRowSelection();
-              }
-            }}
-            className="ml-auto h-8 rounded-lg border-destructive/20 bg-white px-3 text-xs text-destructive hover:bg-destructive/5 hover:text-destructive"
+            variant={selecting ? "secondary" : "ghost"}
+            className="gap-2 rounded-xl px-3 text-[13px] text-muted-foreground"
+            onClick={() => (selecting ? finish() : select(true))}
           >
-            <Trash2 className="mr-1.5 size-3.5" aria-hidden="true" />
-            Delete selected
+            <CheckSquare aria-hidden="true" className="size-4" />
+            {selecting ? "Done" : "Select"}
           </Button>
         </div>
       )}
-
-      {filteredCount === 0 ? (
-        <div className="flex flex-col items-center px-6 py-20 text-center">
-          <span className={cn("mb-5 flex size-14 items-center justify-center rounded-2xl", isEmpty ? "bg-accent text-primary" : "bg-muted text-muted-foreground")}>
-            {isEmpty ? <Tags className="size-6" strokeWidth={1.5} aria-hidden="true" /> : <SearchX className="size-6" strokeWidth={1.5} aria-hidden="true" />}
+      {selecting && (
+        <div className="flex flex-wrap items-center gap-3 border-b bg-accent/50 px-4 py-2 text-xs">
+          <button
+            className="py-2 font-medium text-primary"
+            disabled={!results.length}
+            onClick={() =>
+              setChecked(
+                allSelected
+                  ? checked.filter((id) => !results.includes(id))
+                  : Array.from(new Set([...checked, ...results]))
+              )
+            }
+          >
+            {allSelected ? "Deselect" : "Select"}{" "}
+            {searching ? "results" : "all"}
+          </button>
+          <span aria-live="polite">
+            {selected.length} selected
+            {selected.length > 500 ? " · Select up to 500 at a time" : ""}
           </span>
-          <h3 className="max-w-full break-words text-base font-semibold tracking-tight">{isEmpty ? "Make room for your first category" : "No matching categories"}</h3>
-          <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">{isEmpty ? "Add a category to start giving your transactions a little more clarity." : "Try a different name or clear your search to see all categories."}</p>
-          {isEmpty ? (
-            <Button className="mt-6 rounded-xl" onClick={onAddNew}><Plus className="mr-2 size-4" aria-hidden="true" />Add your first category</Button>
-          ) : (
-            <Button variant="outline" className="mt-6 rounded-xl" onClick={() => table.getColumn("name")?.setFilterValue("")}>Clear search</Button>
-          )}
+          <Button
+            variant="ghost"
+            className="ml-auto gap-2 text-xs text-destructive"
+            disabled={!selected.length || selected.length > 500}
+            onClick={() => setConfirm(true)}
+          >
+            <Trash2 className="size-4" />
+            Delete
+          </Button>
         </div>
-      ) : (
-        <>
-          <Table className="table-fixed">
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className="border-border/70 bg-muted/30 hover:bg-muted/30">
-                  {headerGroup.headers.map((header) => (
-                    <TableHead
-                      key={header.id}
-                      aria-sort={header.column.getIsSorted() === "asc" ? "ascending" : header.column.getIsSorted() === "desc" ? "descending" : undefined}
-                      className={cn("h-11 px-3", header.column.id === "select" && "w-12 pl-5 sm:w-14 sm:pl-6", header.column.id === "actions" && "w-14 pr-5 sm:w-16 sm:pr-6")}
-                    >
-                      {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} className="border-border/60 hover:bg-muted/30 data-[state=selected]:bg-accent/40">
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className={cn("px-3 py-4", cell.column.id === "select" && "pl-5 sm:pl-6", cell.column.id === "actions" && "pr-5 text-right sm:pr-6")}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-5 py-4 sm:px-6">
-            <p className="text-xs tabular-nums text-muted-foreground">Showing {rangeStart}–{rangeEnd} of {filteredCount}</p>
-            <div className="flex items-center gap-3">
-              <span className="text-xs tabular-nums text-muted-foreground">Page {pageIndex + 1} of {Math.max(table.getPageCount(), 1)}</span>
-              <div className="flex gap-1.5">
-                <Button variant="outline" size="icon" aria-label="Previous page" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()} className="size-8 rounded-lg"><ChevronLeft className="size-3.5" aria-hidden="true" /></Button>
-                <Button variant="outline" size="icon" aria-label="Next page" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()} className="size-8 rounded-lg"><ChevronRight className="size-3.5" aria-hidden="true" /></Button>
-              </div>
-            </div>
-          </div>
-        </>
       )}
-    </div>
-  );
-}
-
-export function CategoriesTableSkeleton() {
-  return (
-    <div role="status" aria-label="Loading categories">
-      <div className="flex items-center justify-between gap-4 border-b border-border/70 px-5 py-4 sm:px-6">
-        <Skeleton className="h-10 w-full max-w-xs rounded-xl" />
-        <Skeleton className="hidden h-3 w-20 sm:block" />
-      </div>
-      <div className="flex h-11 items-center gap-5 border-b border-border/70 bg-muted/30 px-5 sm:px-6"><Skeleton className="size-4 rounded" /><Skeleton className="h-3 w-24" /></div>
-      {Array.from({ length: 6 }).map((_, index) => (
-        <div key={index} className="flex items-center gap-4 border-b border-border/60 px-5 py-4 last:border-0 sm:px-6">
-          <Skeleton className="size-4 shrink-0 rounded" />
-          <Skeleton className="size-9 shrink-0 rounded-xl" />
-          <Skeleton className={`h-4 ${index % 2 === 0 ? "w-28" : "w-36"}`} />
-          <Skeleton className="ml-auto size-8 shrink-0 rounded-lg" />
+      {!rows.length ? (
+        <div className="p-10 text-center">
+          <h2 className="font-semibold">No categories yet</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Add your own or choose groups in Daily setup.
+          </p>
         </div>
-      ))}
-      <div className="flex items-center justify-between border-t border-border/70 px-5 py-4 sm:px-6"><Skeleton className="h-3 w-28" /><Skeleton className="h-8 w-28 rounded-lg" /></div>
-      <span className="sr-only">Loading categories…</span>
-    </div>
+      ) : !groups.length ? (
+        <p
+          role="status"
+          className="p-10 text-center text-sm text-muted-foreground"
+        >
+          No matching categories.
+        </p>
+      ) : (
+        <ul className="divide-y">
+          {groups.map(({ row, children }) => {
+            const open = searching || expanded.includes(row.name);
+            const nested = !!children.length;
+            return (
+              <li key={row.id}>
+                <div className="flex items-center gap-2 px-3 py-2.5 hover:bg-muted/30 sm:px-5">
+                  {checkbox(row)}
+                  <button
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg text-left text-sm font-semibold"
+                    aria-expanded={nested && !searching ? open : undefined}
+                    onClick={() =>
+                      nested && !searching
+                        ? toggle(row.name)
+                        : selecting
+                          ? toggleId(row.id)
+                          : edit(row.id)
+                    }
+                  >
+                    <CategoryIcon name={row.name} />
+                    <span className="min-w-0 break-words">{row.name}</span>
+                    {nested && !searching && (
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "" : "-rotate-90"}`}
+                      />
+                    )}
+                  </button>
+                  {nested && (
+                    <span className="mr-3 hidden text-xs text-muted-foreground sm:inline">
+                      {children.length}{" "}
+                      {children.length === 1 ? "subcategory" : "subcategories"}
+                    </span>
+                  )}
+                  {!selecting && (
+                    <div className="flex">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={iconStyle}
+                        title="Add subcategory"
+                        aria-label={"Add subcategory to " + row.name}
+                        onClick={() => {
+                          if (!open) toggle(row.name);
+                          add(row.id);
+                        }}
+                      >
+                        <Plus className="size-[18px]" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={iconStyle}
+                        title="Edit category"
+                        aria-label={"Edit " + row.name}
+                        onClick={() => edit(row.id)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                {nested && open && (
+                  <ul className="pb-2 pl-8 pr-4 sm:pl-10 sm:pr-6">
+                    {children.map((child) => (
+                      <li
+                        key={child.id}
+                        className="flex items-center gap-3 rounded-lg px-1 hover:bg-muted/50"
+                      >
+                        <CornerDownRight
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-muted-foreground/70"
+                        />
+                        {checkbox(child)}
+                        <button
+                          className="min-h-11 min-w-0 flex-1 break-words text-left text-sm"
+                          onClick={() =>
+                            selecting ? toggleId(child.id) : edit(child.id)
+                          }
+                        >
+                          {child.name}
+                        </button>
+                        {!selecting && (
+                          <Actions id={child.id} name={child.name} />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Dialog open={confirm} onOpenChange={setConfirm}>
+        <DialogContent className="w-[calc(100%-2rem)] rounded-2xl bg-white sm:rounded-2xl">
+          <DialogTitle>
+            Delete {selected.length}{" "}
+            {selected.length === 1 ? "category" : "categories"}?
+          </DialogTitle>
+          <DialogDescription>
+            Transactions stay in your history. Any remaining subcategories of
+            deleted groups become main categories.
+          </DialogDescription>
+          <ul className="max-h-[35dvh] overflow-y-auto rounded-xl bg-muted p-3 text-sm">
+            {selected.map((row) => (
+              <li className="break-words py-1" key={row.id}>
+                {row.name}
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setConfirm(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={remove.isPending || !selected.length}
+              onClick={() =>
+                remove.mutate(
+                  { ids: selected.map((r) => r.id) },
+                  { onSuccess: finish }
+                )
+              }
+            >
+              Delete selected
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </section>
   );
 }

@@ -39,6 +39,8 @@ export type TransactionListItem = {
   payee: string | null;
   amount: number;
   notes: string | null;
+  details?: TransactionRecord["details"];
+  paymentMethod?: TransactionRecord["paymentMethod"];
   account: string;
   accountId: string;
 };
@@ -60,10 +62,7 @@ export type TransactionsDependencies = {
       id: string,
       values: TransactionUpdate
     ) => Promise<TransactionRecord | undefined>;
-    remove: (
-      userId: string,
-      id: string
-    ) => Promise<{ id: string } | undefined>;
+    remove: (userId: string, id: string) => Promise<{ id: string } | undefined>;
     removeMany: (userId: string, ids: string[]) => Promise<{ id: string }[]>;
     ownedAccountIds: (userId: string, ids: string[]) => Promise<string[]>;
     ownedCategoryIds: (userId: string, ids: string[]) => Promise<string[]>;
@@ -90,6 +89,19 @@ const createTransactionSchema = insertTransactionSchema
     accountId: referenceIdSchema.optional(),
     categoryId: referenceIdSchema.nullable().optional(),
   });
+
+function validDetails(
+  row: Pick<NewTransaction, "amount" | "categoryId" | "details">
+) {
+  const parts = row.details ?? [];
+  return (
+    !parts.length ||
+    (row.amount < 0 &&
+      !row.categoryId &&
+      new Set(parts.map((p) => p.categoryId)).size === parts.length &&
+      parts.reduce((n, p) => n + (p.amount ?? 0), 0) <= -row.amount)
+  );
+}
 
 const bulkCreateTransactionsSchema = z
   .array(
@@ -181,6 +193,8 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
           return context.json({ error: "Unauthorized" }, 401);
         }
 
+        if (!validDetails(values))
+          return context.json({ error: "Invalid breakdown" }, 400);
         const accountId =
           values.accountId ??
           (await dependencies.ensureDefaultAccount(userId)).id;
@@ -188,7 +202,10 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
           {
             userId,
             accountIds: [accountId],
-            categoryIds: [values.categoryId],
+            categoryIds: [
+              values.categoryId,
+              ...(values.details ?? []).map((p) => p.categoryId),
+            ],
           },
           dependencies.repository
         );
@@ -221,7 +238,10 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
           {
             userId,
             accountIds: values.map((value) => value.accountId),
-            categoryIds: values.map((value) => value.categoryId),
+            categoryIds: values.flatMap((value) => [
+              value.categoryId,
+              ...(value.details ?? []).map((p) => p.categoryId),
+            ]),
           },
           dependencies.repository
         );
@@ -229,6 +249,8 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
           return context.json(ownershipError(ownership.resource), 403);
         }
 
+        if (!values.every(validDetails))
+          return context.json({ error: "Invalid breakdown" }, 400);
         const data = await dependencies.repository.createMany(
           values.map((value) => ({
             id: createId(),
@@ -280,11 +302,17 @@ export function createTransactionsApp(dependencies: TransactionsDependencies) {
           return context.json({ error: "Not Found" }, 404);
         }
 
+        if (values.details === undefined) values.details = existing.details;
+        if (!validDetails(values))
+          return context.json({ error: "Invalid breakdown" }, 400);
         const ownership = await validateTransactionReferences(
           {
             userId,
             accountIds: [values.accountId],
-            categoryIds: [values.categoryId],
+            categoryIds: [
+              values.categoryId,
+              ...(values.details ?? []).map((p) => p.categoryId),
+            ],
           },
           dependencies.repository
         );
@@ -336,6 +364,8 @@ const productionRepository: TransactionsDependencies["repository"] = {
         payee: transactions.payee,
         amount: transactions.amount,
         notes: transactions.notes,
+        details: transactions.details,
+        paymentMethod: transactions.paymentMethod,
         account: accounts.name,
         accountId: transactions.accountId,
       })
@@ -362,6 +392,8 @@ const productionRepository: TransactionsDependencies["repository"] = {
         payee: transactions.payee,
         amount: transactions.amount,
         notes: transactions.notes,
+        details: transactions.details,
+        paymentMethod: transactions.paymentMethod,
         accountId: transactions.accountId,
       })
       .from(transactions)
@@ -394,10 +426,7 @@ const productionRepository: TransactionsDependencies["repository"] = {
       .update(transactions)
       .set(values)
       .where(
-        inArray(
-          transactions.id,
-          sql`(select id from ${transactionsToUpdate})`
-        )
+        inArray(transactions.id, sql`(select id from ${transactionsToUpdate})`)
       )
       .returning();
 
@@ -417,10 +446,7 @@ const productionRepository: TransactionsDependencies["repository"] = {
       .with(transactionsToDelete)
       .delete(transactions)
       .where(
-        inArray(
-          transactions.id,
-          sql`(select id from ${transactionsToDelete})`
-        )
+        inArray(transactions.id, sql`(select id from ${transactionsToDelete})`)
       )
       .returning({ id: transactions.id });
 
@@ -433,22 +459,14 @@ const productionRepository: TransactionsDependencies["repository"] = {
         .select({ id: transactions.id })
         .from(transactions)
         .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-        .where(
-          and(
-            inArray(transactions.id, ids),
-            eq(accounts.userId, userId)
-          )
-        )
+        .where(and(inArray(transactions.id, ids), eq(accounts.userId, userId)))
     );
 
     return db
       .with(transactionsToDelete)
       .delete(transactions)
       .where(
-        inArray(
-          transactions.id,
-          sql`(select id from ${transactionsToDelete})`
-        )
+        inArray(transactions.id, sql`(select id from ${transactionsToDelete})`)
       )
       .returning({ id: transactions.id });
   },
