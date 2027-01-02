@@ -44,5 +44,5 @@ export function payeeDisplay(payee: string | null, category: string | null) {
   if (category && category.trim() !== "") {
     return category;
   }
-  return "Cash";
+  return "Uncategorized";
 }
