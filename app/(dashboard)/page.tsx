@@ -6,6 +6,7 @@ import { OverviewSummary } from "@/components/overview-summary";
 import { AddExpenseButton } from "@/components/quick-add-button";
 import { WelcomeMsg } from "@/components/welcome-msg";
 import { MonthlyBreakdown } from "@/components/monthly-breakdown";
+import { SpendingCalendar } from "@/components/spending-calendar";
 import { OverviewDetails } from "@/components/overview-details";
 
 export default function DashboardPage() {
@@ -30,6 +31,7 @@ export default function DashboardPage() {
           <OverviewDetails />
         </section>
         <LazyDataCharts />
+        <SpendingCalendar />
         <MonthlyBreakdown />
       </Suspense>
     </div>
