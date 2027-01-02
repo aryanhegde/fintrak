@@ -3,6 +3,8 @@ import {
   index,
   integer,
   pgTable,
+  jsonb,
+  type AnyPgColumn,
   check,
   text,
   timestamp,
@@ -47,6 +49,9 @@ export const categories = pgTable(
     plaidId: text("plaid_id"),
     name: text("name").notNull(),
     userId: text("user_id").notNull(),
+    parentId: text("parent_id").references((): AnyPgColumn => categories.id, {
+      onDelete: "set null",
+    }),
   },
   (table) => ({
     userIdNameUnique: uniqueIndex("categories_user_id_name_unique").on(
@@ -66,6 +71,9 @@ export const transactions = pgTable(
     id: text("id").primaryKey(),
     amount: integer("amount").notNull(),
     payee: text("payee"),
+    paymentMethod: text("payment_method").$type<"UPI" | "Cash">(),
+    details:
+      jsonb("details").$type<{ categoryId: string; amount: number | null }[]>(),
     notes: text("notes"),
     date: timestamp("date", { mode: "date" }).notNull(),
     accountId: text("account_id")
@@ -238,4 +246,15 @@ export const insertTransactionSchema = createInsertSchema(transactions, {
   date: z.coerce.date(),
   payee: payeeSchema,
   notes: notesSchema,
+  paymentMethod: z.enum(["UPI", "Cash"]).nullable().optional(),
+  details: z
+    .array(
+      z.object({
+        categoryId: z.string().min(1),
+        amount: z.number().int().positive().nullable(),
+      })
+    )
+    .max(100)
+    .nullable()
+    .optional(),
 });
