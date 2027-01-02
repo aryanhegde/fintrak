@@ -1,12 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, CalendarClock, Plus, RefreshCw } from "lucide-react";
+import { AlertCircle, CircleCheck, Plus, RefreshCw } from "lucide-react";
 
+import Link from "next/link";
+import { BillWelcome } from "@/features/bill-schedules/components/bill-welcome";
+import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { NextBill } from "@/features/bill-schedules/components/next-bill";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useConfirm } from "@/hooks/use-confirm";
 import { getUserAccounts } from "@/features/accounts/api/use-get-acounts";
 import { getUserCategories } from "@/features/categories/api/use-get-categories";
@@ -20,7 +29,10 @@ import {
 import { BillDraftCard } from "@/features/bill-schedules/components/bill-draft-card";
 import { BillScheduleForm } from "@/features/bill-schedules/components/bill-schedule-form";
 import { BillScheduleList } from "@/features/bill-schedules/components/bill-schedule-list";
-import type { BillSchedule, BillScheduleValues } from "@/features/bill-schedules/types";
+import type {
+  BillSchedule,
+  BillScheduleValues,
+} from "@/features/bill-schedules/types";
 
 export default function BillsPage() {
   const [formOpen, setFormOpen] = useState(false);
@@ -39,14 +51,40 @@ export default function BillsPage() {
 
   const accounts = accountsQuery.data ?? [];
   const categories = categoriesQuery.data ?? [];
-  const accountOptions = accounts.map((account) => ({ label: account.name, value: account.id }));
-  const categoryOptions = categories.map((category) => ({ label: category.name, value: category.id }));
-  const accountNames = Object.fromEntries(accounts.map((account) => [account.id, account.name]));
-  const schedules = schedulesQuery.data?.schedules ?? [];
-  const drafts = schedulesQuery.data?.drafts ?? [];
+  const accountOptions = accounts.map((account) => ({
+    label: account.name,
+    value: account.id,
+  }));
+  const categoryOptions = categories.map((category) => ({
+    label: category.name,
+    value: category.id,
+  }));
+  const accountNames = Object.fromEntries(
+    accounts.map((account) => [account.id, account.name])
+  );
+  const schedules = [...(schedulesQuery.data?.schedules ?? [])].sort(
+    (a, b) =>
+      Number(!!a.pausedAt) - Number(!!b.pausedAt) ||
+      a.nextDueDate.getTime() - b.nextDueDate.getTime()
+  );
+  const drafts = [...(schedulesQuery.data?.drafts ?? [])].sort(
+    (a, b) => a.occurrenceDate.getTime() - b.occurrenceDate.getTime()
+  );
+  const populated = !!(schedules.length || drafts.length);
+  const ready =
+    !!schedulesQuery.data &&
+    !accountsQuery.isError &&
+    !categoriesQuery.isError &&
+    accounts.length > 0;
+  const activeCount = schedules.filter((s) => !s.pausedAt).length;
+
   const isSavingSchedule = createSchedule.isPending || editSchedule.isPending;
-  const isMutatingSchedule = scheduleActions.pause.isPending || scheduleActions.resume.isPending || scheduleActions.archive.isPending;
-  const isSavingDraft = occurrenceActions.save.isPending || occurrenceActions.skip.isPending;
+  const isMutatingSchedule =
+    scheduleActions.pause.isPending ||
+    scheduleActions.resume.isPending ||
+    scheduleActions.archive.isPending;
+  const isSavingDraft =
+    occurrenceActions.save.isPending || occurrenceActions.skip.isPending;
 
   const openNew = () => {
     setEditing(undefined);
@@ -75,50 +113,151 @@ export default function BillsPage() {
   return (
     <div className="w-full space-y-7 pb-8">
       <ConfirmDeleteDialog />
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <header className="flex items-center justify-between gap-3">
         <div>
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Stay ahead of due dates</p>
-          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.045em] sm:text-[36px]">Bills</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Schedule bills and review a transaction draft when each one is due.</p>
+          <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.045em] sm:text-4xl">
+            Bills
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Keep track of recurring expenses and due dates.
+          </p>
         </div>
-        <Button onClick={openNew} className="h-10 rounded-xl px-4 shadow-sm">
-          <Plus className="mr-2 size-4" aria-hidden="true" /> Add schedule
-        </Button>
-      </div>
+        {populated && ready && (
+          <Button
+            onClick={openNew}
+            className="h-11 gap-2 rounded-xl px-4 shadow-sm"
+          >
+            <Plus className="size-4" aria-hidden="true" /> Add bill
+          </Button>
+        )}
+      </header>
 
       {schedulesQuery.isError && schedulesQuery.data !== undefined && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white px-4 py-3 text-xs text-muted-foreground">
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-white px-4 py-3 text-xs text-muted-foreground"
+        >
           <span>Couldn’t refresh bills. Showing your last available data.</span>
-          <Button size="sm" variant="ghost" disabled={schedulesQuery.isFetching} onClick={() => void schedulesQuery.refetch()} className="h-7 text-xs">Retry</Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={schedulesQuery.isFetching}
+            onClick={() => void schedulesQuery.refetch()}
+            className="h-7 text-xs"
+          >
+            Retry
+          </Button>
         </div>
       )}
 
-      {schedulesQuery.isLoading || accountsQuery.isLoading || categoriesQuery.isLoading ? (
+      {schedulesQuery.isLoading ||
+      accountsQuery.isLoading ||
+      categoriesQuery.isLoading ? (
         <div role="status" aria-label="Loading bills" className="space-y-5">
           <Skeleton className="h-52 rounded-2xl" />
           <Skeleton className="h-48 rounded-2xl" />
         </div>
       ) : schedulesQuery.isError && schedulesQuery.data === undefined ? (
-        <div role="alert" className="flex flex-col items-center rounded-2xl border border-border bg-white px-6 py-14 text-center">
-          <AlertCircle className="mb-4 size-8 text-muted-foreground" aria-hidden="true" />
+        <div
+          role="alert"
+          className="flex flex-col items-center rounded-2xl border border-border bg-white px-6 py-14 text-center"
+        >
+          <AlertCircle
+            className="mb-4 size-8 text-muted-foreground"
+            aria-hidden="true"
+          />
           <h2 className="font-semibold">Unable to load bills</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Your schedules and drafts could not be loaded.</p>
-          <Button variant="outline" className="mt-5" onClick={() => void schedulesQuery.refetch()} disabled={schedulesQuery.isFetching}>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Your schedules and drafts could not be loaded.
+          </p>
+          <Button
+            variant="outline"
+            className="mt-5"
+            onClick={() => void schedulesQuery.refetch()}
+            disabled={schedulesQuery.isFetching}
+          >
             <RefreshCw className="mr-2 size-4" aria-hidden="true" /> Try again
           </Button>
         </div>
       ) : accountsQuery.isError || categoriesQuery.isError ? (
-        <div role="alert" className="rounded-xl border border-border bg-white p-5 text-sm text-muted-foreground">
-          Accounts or categories could not be loaded. Retry those pages, then return to manage bill schedules.
+        <div
+          role="alert"
+          className="rounded-xl border border-border bg-white p-5 text-sm text-muted-foreground"
+        >
+          Unable to load accounts or categories.
+          <Button
+            variant="outline"
+            className="ml-3"
+            onClick={() => {
+              void accountsQuery.refetch();
+              void categoriesQuery.refetch();
+            }}
+          >
+            Retry
+          </Button>
         </div>
+      ) : !accounts.length ? (
+        <div className="space-y-4 rounded-2xl border bg-white p-8">
+          <h2 className="text-lg font-semibold">
+            Add an account for your bills
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Choose where Fintrak should record expenses when you approve a bill.
+          </p>
+          <Button asChild>
+            <Link href="/accounts">Set up an account</Link>
+          </Button>
+        </div>
+      ) : !populated ? (
+        <BillWelcome onAdd={openNew} />
       ) : (
-        <div className="grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
-          <Card className="rounded-2xl border-border bg-white shadow-sm">
-            <CardHeader className="border-b border-border/70 px-5 py-5 sm:px-6">
-              <CardTitle className="text-base">Your schedules</CardTitle>
-              <p className="mt-1 text-sm text-muted-foreground">Paused schedules stay here and can be resumed anytime.</p>
-            </CardHeader>
-            <CardContent className="p-5 sm:p-6">
+        <>
+          {drafts.length > 0 && (
+            <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5">
+              <div className="flex flex-wrap justify-between gap-2 font-semibold">
+                <h2>Drafts to review ({drafts.length})</h2>
+                <span>
+                  {formatCurrency(
+                    drafts.reduce((n, d) => n + d.amount, 0) / 1000
+                  )}
+                </span>
+              </div>
+              {drafts.map((draft) => (
+                <BillDraftCard
+                  key={draft.id}
+                  draft={draft}
+                  accounts={accountOptions}
+                  categories={categoryOptions}
+                  disabled={isSavingDraft}
+                  onSave={(values) =>
+                    occurrenceActions.save.mutate({ id: draft.id, values })
+                  }
+                  onSkip={() => occurrenceActions.skip.mutate(draft.id)}
+                />
+              ))}
+            </section>
+          )}
+          <NextBill schedules={schedules} />
+          {schedules.length > 0 && (
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-baseline gap-3">
+                  <h2 className="text-xl font-semibold tracking-tight">
+                    Your bills
+                  </h2>
+                  <span className="text-sm text-muted-foreground">
+                    {activeCount} active
+                    {activeCount < schedules.length &&
+                      " · " + (schedules.length - activeCount) + " paused"}
+                  </span>
+                </div>
+                {!drafts.length && (
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-primary">
+                    <CircleCheck className="size-4" aria-hidden="true" />
+                    No drafts to review
+                  </span>
+                )}
+              </div>
               <BillScheduleList
                 schedules={schedules}
                 accountNames={accountNames}
@@ -128,41 +267,20 @@ export default function BillsPage() {
                 onResume={(id) => scheduleActions.resume.mutate(id)}
                 onArchive={(id) => void archiveSchedule(id)}
               />
-            </CardContent>
-          </Card>
-          <Card className="rounded-2xl border-border bg-white shadow-sm">
-            <CardHeader className="border-b border-border/70 px-5 py-5 sm:px-6">
-              <CardTitle className="text-base">Drafts to review</CardTitle>
-              <p className="mt-1 text-sm text-muted-foreground">Saving a draft adds it to your transactions. Skipping does not.</p>
-            </CardHeader>
-            <CardContent className="space-y-3 p-5 sm:p-6">
-              {drafts.length === 0 ? (
-                <div className="py-8 text-center">
-                  <CalendarClock className="mx-auto size-7 text-muted-foreground" aria-hidden="true" />
-                  <p className="mt-3 text-sm font-medium">No drafts need review</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Due bills will appear here as drafts.</p>
-                </div>
-              ) : drafts.map((draft) => (
-                <BillDraftCard
-                  key={draft.id}
-                  draft={draft}
-                  accounts={accountOptions}
-                  categories={categoryOptions}
-                  disabled={isSavingDraft}
-                  onSave={(values) => occurrenceActions.save.mutate({ id: draft.id, values })}
-                  onSkip={() => occurrenceActions.skip.mutate(draft.id)}
-                />
-              ))}
-            </CardContent>
-          </Card>
-        </div>
+            </section>
+          )}
+        </>
       )}
 
       <Dialog open={formOpen} onOpenChange={(open) => !open && closeForm()}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl bg-white p-5 sm:max-w-lg sm:rounded-2xl sm:p-7">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit bill schedule" : "New bill schedule"}</DialogTitle>
-            <DialogDescription>Fintrak prepares a draft when the due date arrives. You review it before saving.</DialogDescription>
+            <DialogTitle>
+              {editing ? "Edit bill schedule" : "Add a bill"}
+            </DialogTitle>
+            <DialogDescription>
+              You’ll review each expense before it’s recorded.
+            </DialogDescription>
           </DialogHeader>
           <BillScheduleForm
             key={editing?.id ?? "new"}

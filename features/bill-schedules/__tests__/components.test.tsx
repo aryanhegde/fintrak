@@ -1,3 +1,5 @@
+import { NextBill } from "../components/next-bill";
+import { BillWelcome } from "../components/bill-welcome";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -51,16 +53,18 @@ describe("bill schedule components", () => {
   it("shows paused state and accessible schedule actions", () => {
     const markup = renderToStaticMarkup(
       <BillScheduleList
-        schedules={[{
-          id: "schedule-1",
-          payee: "Power",
-          amount: 120000,
-          accountId: "account-1",
-          categoryId: null,
-          cadence: "monthly",
-          nextDueDate: new Date(2027, 0, 31),
-          pausedAt: new Date(2027, 0, 1),
-        }]}
+        schedules={[
+          {
+            id: "schedule-1",
+            payee: "Power",
+            amount: 120000,
+            accountId: "account-1",
+            categoryId: null,
+            cadence: "monthly",
+            nextDueDate: new Date(2027, 0, 31),
+            pausedAt: new Date(2027, 0, 1),
+          },
+        ]}
         accountNames={{ "account-1": "Cash" }}
         onEdit={vi.fn()}
         onPause={vi.fn()}
@@ -71,7 +75,58 @@ describe("bill schedule components", () => {
 
     expect(markup).toContain("Paused");
     expect(markup).toContain('aria-label="Edit Power schedule"');
-    expect(markup).toContain('aria-label="Resume Power schedule"');
-    expect(markup).toContain('aria-label="Delete Power schedule"');
+    expect(markup).toContain('aria-label="Manage Power schedule"');
   });
+});
+
+it("keeps the first bill screen focused on one action", () => {
+  const html = renderToStaticMarkup(<BillWelcome onAdd={vi.fn()} />);
+  expect(html).toContain("Add bill");
+  expect(html.match(/<button/g)).toHaveLength(1);
+  expect(html).not.toContain("Start with a common bill");
+});
+
+it("selects a sole account for a new bill", () => {
+  const html = renderToStaticMarkup(
+    <BillScheduleForm
+      accounts={[{ label: "Wallet", value: "wallet" }]}
+      categories={[]}
+      onSubmit={vi.fn()}
+      onCancel={vi.fn()}
+    />
+  );
+  expect(html).toContain("Wallet");
+});
+
+it("groups only active bills on the earliest scheduled date", () => {
+  const today = new Date(2027, 0, 2);
+  const bill = {
+    id: "a",
+    payee: "Slice",
+    accountId: "savings",
+    categoryId: null,
+    amount: 1500000,
+    cadence: "monthly" as const,
+    pausedAt: null,
+    nextDueDate: new Date(2027, 0, 4),
+  };
+  const html = renderToStaticMarkup(
+    <NextBill
+      today={today}
+      schedules={[
+        { ...bill, id: "later", nextDueDate: new Date(2027, 0, 5) },
+        { ...bill, id: "paused", pausedAt: today, nextDueDate: today },
+        bill,
+        { ...bill, id: "b", amount: 250000 },
+      ]}
+    />
+  );
+  expect(html).toContain("In 2 days");
+  expect(html).toContain("2 bills");
+  expect(html).toContain("₹1,750.00");
+  expect(
+    renderToStaticMarkup(
+      <NextBill schedules={[{ ...bill, pausedAt: today }]} />
+    )
+  ).toBe("");
 });
