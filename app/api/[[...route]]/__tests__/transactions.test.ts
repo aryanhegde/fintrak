@@ -44,10 +44,12 @@ function createRepository() {
   };
 }
 
-function createTestApp(input: {
-  userId?: string | null;
-  repository?: ReturnType<typeof createRepository>;
-} = {}) {
+function createTestApp(
+  input: {
+    userId?: string | null;
+    repository?: ReturnType<typeof createRepository>;
+  } = {}
+) {
   const repository = input.repository ?? createRepository();
   const authMiddleware = vi.fn<MiddlewareHandler>(async (_context, next) =>
     next()
@@ -227,9 +229,7 @@ describe("transactions API request handling", () => {
     );
     const { app } = createTestApp({ repository });
 
-    const response = await app.request(
-      "/?from=2026-08-01&to=2026-08-31"
-    );
+    const response = await app.request("/?from=2026-08-01&to=2026-08-31");
     const body = await response.text();
 
     expect(response.status).toBe(500);
@@ -358,9 +358,7 @@ describe("transactions API request handling", () => {
   it("returns 401 for an ordinary unauthenticated request", async () => {
     const { app, dependencies, repository } = createTestApp({ userId: null });
 
-    const response = await app.request(
-      "/?from=2026-08-01&to=2026-08-31"
-    );
+    const response = await app.request("/?from=2026-08-01&to=2026-08-31");
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: "Unauthorized" });
@@ -383,5 +381,45 @@ describe("transactions API request handling", () => {
     });
     expect(dependencies.authMiddleware).not.toHaveBeenCalled();
     expect(repository.list).not.toHaveBeenCalled();
+  });
+});
+
+describe("mixed purchases", () => {
+  const base = {
+    date: "2026-08-15",
+    amount: -500000,
+    payee: "Zepto",
+    paymentMethod: "UPI",
+  };
+  it("saves a partial amount and a tag as one payment", async () => {
+    const { app, repository } = createTestApp();
+    repository.ownedCategoryIds.mockResolvedValue(["category-a", "category-b"]);
+    const details = [
+      { categoryId: "category-a", amount: 300000 },
+      { categoryId: "category-b", amount: null },
+    ];
+    const result = await app.request(
+      "/",
+      jsonRequest("POST", { ...base, details })
+    );
+    expect(result.status).toBe(200);
+    expect(repository.create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ ...base, date: expect.any(Date), details })
+    );
+  });
+  it("refuses an unowned tag, duplicate tag or excessive amount", async () => {
+    const { app, repository } = createTestApp();
+    const tag = { categoryId: "category-a", amount: null };
+    for (const [details, status] of [
+      [[{ ...tag, categoryId: "foreign" }], 403],
+      [[tag, tag], 400],
+      [[{ ...tag, amount: 500001 }], 400],
+    ] as const) {
+      expect(
+        (await app.request("/", jsonRequest("POST", { ...base, details })))
+          .status
+      ).toBe(status);
+    }
+    expect(repository.create).not.toHaveBeenCalled();
   });
 });
