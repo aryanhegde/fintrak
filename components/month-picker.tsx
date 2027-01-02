@@ -32,7 +32,7 @@ export const MonthPicker = () => {
   // Selected month is derived from the effective from date (yyyy-MM-dd → yyyy-MM).
   const month = effectiveRange.from.slice(0, 7);
 
-  const pushMonth = (target: string, replace = false) => {
+  const pushMonth = (target: string) => {
     const range = monthRange(target);
     const url = qs.stringifyUrl(
       {
@@ -45,16 +45,24 @@ export const MonthPicker = () => {
       },
       { skipEmptyString: true, skipNull: true }
     );
-    if (replace) {
-      router.replace(url, { scroll: false });
-    } else {
-      router.push(url, { scroll: false });
-    }
+    router.push(url, { scroll: false });
   };
 
   useEffect(() => {
     if (shouldCanonicalizeMonthRange({ from, to })) {
-      pushMonth(month, true);
+      const range = monthRange(month);
+      const url = qs.stringifyUrl(
+        {
+          url: pathname,
+          query: {
+            ...Object.fromEntries(params.entries()),
+            from: range.from,
+            to: range.to,
+          },
+        },
+        { skipEmptyString: true, skipNull: true }
+      );
+      window.history.replaceState(null, "", url);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from, to, month]);

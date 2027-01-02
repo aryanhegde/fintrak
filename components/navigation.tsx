@@ -26,7 +26,7 @@ export const Navigation = () => {
       <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
         {routes.map((route) => <NavButton key={route.href} {...route} isActive={pathname === route.href} />)}
       </nav>
-      <div className="lg:hidden">
+      <div className="ml-auto lg:hidden">
         <Sheet open={isOpened} onOpenChange={setIsOpened}>
           <SheetTrigger asChild>
             <Button aria-label="Open navigation menu" variant="ghost" size="icon" className="size-10 rounded-xl text-foreground hover:bg-accent hover:text-primary">

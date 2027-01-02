@@ -8,7 +8,7 @@ const Header = () => (
       Skip to content
     </a>
     <div className="mx-auto flex h-[76px] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-10">
-      <div className="flex items-center gap-3 lg:gap-14">
+      <div className="flex flex-1 items-center gap-3 lg:gap-14">
         <HeaderLogo />
         <Navigation />
       </div>
