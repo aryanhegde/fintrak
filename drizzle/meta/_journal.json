@@ -29,6 +29,13 @@
       "when": 1786614419410,
       "tag": "0003_closed_mastermind",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798870517803,
+      "tag": "0004_fat_devos",
+      "breakpoints": true
     }
   ]
 }

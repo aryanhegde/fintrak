@@ -8,6 +8,7 @@ import categories from "./categories";
 import transactions from "./transactions";
 import summary from "./summary";
 import insights from "./insights";
+import billSchedules from "./bill-schedules";
 
 export const runtime = "edge";
 
@@ -20,7 +21,8 @@ const routes = app
   .route("/categories", categories)
   .route("/transactions", transactions)
   .route("/summary", summary)
-  .route("/insights", insights);
+  .route("/insights", insights)
+  .route("/bill-schedules", billSchedules);
 
 export const GET = handle(app);
 export const POST = handle(app);

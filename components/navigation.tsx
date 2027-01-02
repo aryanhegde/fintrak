@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeftRight, LayoutDashboard, Menu, Settings2, Tags } from "lucide-react";
+import { ArrowLeftRight, CalendarClock, LayoutDashboard, Menu, Settings2, Tags } from "lucide-react";
 import { NavButton } from "./nav-button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "./ui/sheet";
 import { Button } from "./ui/button";
@@ -13,6 +13,7 @@ import { HeaderLogo } from "./header-logo";
 const routes = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
+  { href: "/bills", label: "Bills", icon: CalendarClock },
   { href: "/categories", label: "Categories", icon: Tags },
   { href: "/settings", label: "Settings", icon: Settings2 },
 ];

@@ -80,7 +80,12 @@ describe("financial query fetching", () => {
     expect(initial.queryKey).toEqual(canonical.queryKey);
     expect(state.insights).toHaveBeenCalledTimes(1);
     expect(state.insights.mock.calls[0][0]).toEqual({
-      query: { from: "2026-08-01", to: "2026-08-31", accountId: undefined },
+      query: {
+        from: "2026-08-01",
+        to: "2026-08-31",
+        accountId: undefined,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
     });
     client.clear();
   });
