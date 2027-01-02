@@ -1,16 +1,16 @@
+import { format, parseISO } from "date-fns";
+import { localDays } from "@/lib/overview";
+import { readSpending } from "@/lib/read-spending";
 import { Hono } from "hono";
 import { clerkMiddleware, getAuth } from "@hono/clerk-auth";
-import { and, desc, eq, gte, lt, lte, sql, sum } from "drizzle-orm";
+import { and, eq, gte, lte, sql } from "drizzle-orm";
 
 import { db } from "@/db/drizzle";
-import { accounts, categories, transactions } from "@/db/schema";
-import { calculatePercentageChange, fillMissingDays } from "@/lib/utils";
+import { accounts, transactions } from "@/db/schema";
+import { calculatePercentageChange } from "@/lib/utils";
 import { previousRange } from "@/lib/month";
 import { runSummaryReads, topCategoryBuckets } from "@/lib/summary";
-import {
-  apiValidator,
-  dateRangeQuerySchema,
-} from "@/lib/api-validation";
+import { apiValidator, dateRangeQuerySchema } from "@/lib/api-validation";
 
 const app = new Hono().get(
   "/",
@@ -25,65 +25,17 @@ const app = new Hono().get(
     }
 
     const userId = auth.userId;
-    const previous = previousRange(startDate, endDate);
+    const query = c.req.valid("query");
+    const from = query.from ?? format(startDate, "yyyy-MM-dd");
+    const to = query.to ?? format(endDate, "yyyy-MM-dd");
+    const prior = previousRange(parseISO(from), parseISO(to));
+    const previous = dateRangeQuerySchema.parse({
+      from: format(prior.start, "yyyy-MM-dd"),
+      to: format(prior.end, "yyyy-MM-dd"),
+      timeZone: query.timeZone,
+    });
 
-    async function fetchFinancialData(
-      userId: string,
-      startDate: Date,
-      endDate: Date
-    ) {
-      return await db
-        .select({
-          income:
-            sql`SUM(CASE WHEN ${transactions.amount} >= 0 THEN ${transactions.amount} ELSE 0 END)`.mapWith(
-              Number
-            ),
-          expenses:
-            sql`SUM(CASE WHEN ${transactions.amount} < 0 THEN ${transactions.amount} ELSE 0 END)`.mapWith(
-              Number
-            ),
-          remaining: sum(transactions.amount).mapWith(Number),
-        })
-        .from(transactions)
-        .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-        .where(
-          and(
-            accountId ? eq(transactions.accountId, accountId) : undefined,
-            eq(accounts.userId, userId),
-            gte(transactions.date, startDate),
-            lte(transactions.date, endDate)
-          )
-        );
-    }
-
-    async function fetchSpendingByCategory(
-      userId: string,
-      startDate: Date,
-      endDate: Date
-    ) {
-      const categoryName = sql<string>`COALESCE(${categories.name}, 'Uncategorized')`;
-      return await db
-        .select({
-          name: categoryName,
-          value: sql`SUM(ABS(${transactions.amount}))`.mapWith(Number),
-        })
-        .from(transactions)
-        .innerJoin(accounts, eq(transactions.accountId, accounts.id))
-        .leftJoin(categories, eq(transactions.categoryId, categories.id))
-        .where(
-          and(
-            accountId ? eq(transactions.accountId, accountId) : undefined,
-            eq(accounts.userId, userId),
-            lt(transactions.amount, 0),
-            gte(transactions.date, startDate),
-            lte(transactions.date, endDate)
-          )
-        )
-        .groupBy(categoryName)
-        .orderBy(desc(sql`SUM(ABS(${transactions.amount}))`));
-    }
-
-    async function fetchActiveDays() {
+    async function fetchActiveDays(startDate: Date, endDate: Date) {
       return await db
         .select({
           date: transactions.date,
@@ -113,39 +65,39 @@ const app = new Hono().get(
     const databaseStartedAt = performance.now();
     const {
       previousTotals,
-      currentCategories,
+      currentCategories: report,
       previousCategories,
       activeDays,
     } = await runSummaryReads({
       previousTotals: () =>
-        fetchFinancialData(userId, previous.start, previous.end),
+        fetchActiveDays(previous.startDate, previous.endDate),
       currentCategories: () =>
-        fetchSpendingByCategory(userId, startDate, endDate),
+        readSpending(userId, startDate, endDate, accountId),
       previousCategories: () =>
-        fetchSpendingByCategory(userId, previous.start, previous.end),
-      activeDays: fetchActiveDays,
+        readSpending(
+          userId,
+          previous.startDate,
+          previous.endDate,
+          accountId
+        ).then((r) => r.allCategories),
+      activeDays: () => fetchActiveDays(startDate, endDate),
     });
     c.header(
       "Server-Timing",
       `summary-db;dur=${(performance.now() - databaseStartedAt).toFixed(1)}`
     );
 
-    const previousResult = previousTotals[0];
-    // The chart already reads every current-period income and expense aggregate.
-    // Reuse those rows instead of scanning the same transactions for totals.
-    const currentPeriod = activeDays.reduce(
-      (totals, day) => ({
-        income: totals.income + day.income,
-        expenses: totals.expenses - day.expenses,
-        remaining: totals.remaining + day.income - day.expenses,
-      }),
-      { income: 0, expenses: 0, remaining: 0 }
-    );
-    const lastPeriod = {
-      income: previousResult?.income ?? 0,
-      expenses: previousResult?.expenses ?? 0,
-      remaining: previousResult?.remaining ?? 0,
-    };
+    const totalsFor = (rows: typeof activeDays) =>
+      rows.reduce(
+        (totals, day) => ({
+          income: totals.income + day.income,
+          expenses: totals.expenses - day.expenses,
+          remaining: totals.remaining + day.income - day.expenses,
+        }),
+        { income: 0, expenses: 0, remaining: 0 }
+      );
+    const currentPeriod = totalsFor(activeDays);
+    const lastPeriod = totalsFor(previousTotals);
 
     const incomeChange = calculatePercentageChange(
       currentPeriod.income,
@@ -160,8 +112,14 @@ const app = new Hono().get(
       lastPeriod.remaining
     );
 
-    const finalCategories = topCategoryBuckets(currentCategories);
-    const days = fillMissingDays(activeDays, startDate, endDate);
+    const finalCategories = topCategoryBuckets(report.allCategories);
+    const days = localDays(activeDays, from, to, query.timeZone);
+    const previousDays = localDays(
+      previousTotals,
+      previous.from!,
+      previous.to!,
+      query.timeZone
+    );
 
     return c.json({
       data: {
@@ -172,9 +130,10 @@ const app = new Hono().get(
         expensesAmount: currentPeriod.expenses,
         expensesChange,
         categories: finalCategories,
-        allCategories: currentCategories,
+        ...report,
         previousCategories,
         days,
+        previousDays,
       },
     });
   }

@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...await importOriginal<typeof import("@tanstack/react-query")>(),
-  useQuery: vi.fn(),
+  useQuery: vi.fn(() => ({ data: undefined })),
 }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => state.params }));
 vi.mock("@/lib/hono", () => ({
@@ -56,7 +56,7 @@ describe("financial query fetching", () => {
       ok: true,
       json: async () => ({ data: {
         incomeAmount: 1000, expensesAmount: -500, remainingAmount: 500,
-        categories: [], allCategories: [], previousCategories: [], days: [],
+        categories: [], allCategories: [], previousCategories: [], days: [], previousDays: [],
       } }),
     });
     state.insights.mockResolvedValue({
